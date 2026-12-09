@@ -24,81 +24,83 @@ export const InputSchema = z.object({
 });
 export type PlanInput = z.infer<typeof InputSchema>;
 
-const changes = z.array(z.string().max(240)).max(8).default([]);
+// Model output is trimmed, not rejected, when it is merely too long: a long sentence is not a wrong plan.
+const text = (n: number) => z.string().transform((v) => v.slice(0, n));
+const upTo = <T extends z.ZodType>(item: T, min: number, max: number) =>
+  z.array(item).min(min).transform((a) => a.slice(0, max));
+
+const changes = upTo(text(240), 0, 8).default([]);
 
 export const StepsSchema = z.object({
-  summary: z.string().max(500),
+  summary: text(500),
   steps: z
     .array(
       z.object({
         id: z.enum(STEP_IDS),
-        title: z.string().max(100),
-        instructions: z.string().max(700),
-        acceptance: z.array(z.string().max(200)).min(1).max(5),
+        title: text(100),
+        instructions: text(700),
+        acceptance: upTo(text(200), 1, 5),
       }),
     )
     .length(3)
     .refine((s) => new Set(s.map((x) => x.id)).size === 3, "one step each for schedule, budget and checklist"),
-  assumptions: z.array(z.string().max(200)).max(5).default([]),
+  assumptions: upTo(text(200), 0, 5).default([]),
 });
 
 export const ScheduleSchema = z.object({
-  items: z
-    .array(
+  items: upTo(
       z.object({
         start: Time,
         end: Time,
-        title: z.string().min(2).max(80),
-        owner: z.string().max(40),
-        note: z.string().max(200).default(""),
+        title: text(80),
+        owner: text(40),
+        note: text(200).default(""),
       }),
-    )
-    .min(3)
-    .max(20),
+    3,
+    20,
+  ),
   changes,
 });
 
 export const BudgetSchema = z.object({
-  lines: z
-    .array(
+  lines: upTo(
       z.object({
-        category: z.string().min(2).max(40),
+        category: text(40),
         amount: z.coerce.number().nonnegative(),
-        note: z.string().max(200).default(""),
+        note: text(200).default(""),
       }),
-    )
-    .min(3)
-    .max(12),
+    3,
+    12,
+  ),
   changes,
 });
 
 export const ChecklistSchema = z.object({
-  items: z
-    .array(
+  items: upTo(
       z.object({
-        task: z.string().min(3).max(160),
+        task: text(160),
         when: z.enum(WHEN),
-        owner: z.string().max(40),
-        forItem: z.string().max(80).default(""),
+        owner: text(40),
+        forItem: text(80).default(""),
       }),
-    )
-    .min(5)
-    .max(40),
+    5,
+    40,
+  ),
   changes,
 });
 
 export const CritiqueSchema = z.object({
   verdict: z.enum(["approve", "revise"]),
-  issues: z
-    .array(
-      z.object({
-        severity: z.enum(["high", "medium", "low"]),
-        target: z.enum(STEP_IDS),
-        problem: z.string().max(260),
-        fix: z.string().max(260),
-      }),
-    )
-    .max(5),
+  issues: upTo(
+    z.object({
+      severity: z.enum(["high", "medium", "low"]),
+      target: z.enum(STEP_IDS),
+      problem: text(260),
+      fix: text(260),
+    }),
+    0,
+    5,
+  ),
 });
 
 export type Steps = z.infer<typeof StepsSchema>;

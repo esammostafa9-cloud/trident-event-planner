@@ -133,6 +133,13 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   > After you finish testing the agents, and everything is working fine, refine the interface with impeccable: make it like a professional website, because right now it does not look like a website. Keep the same theme I shared. Then take a screenshot, put it in the README, make the README professional, and make sure there is no leakage and no security concern. Then we move to the LinkedIn draft.
 - **Result:** (The "impeccable" skill was not installed, so the installed frontend-design skill was used.) A full website: sticky nav with a trident logo, a hero with a war-room preview that plays one sequence (the Devil rejects a 30-minute lunch for 300 guests, the Workhorse fixes it), "How it works", "What gets checked" (7 code checks and the AI review topics), then the planner. New type pairing (Bricolage Grotesque and Instrument Sans), all colours as tokens, no all-caps labels. Checked at 1280 px and 375 px. README rebuilt with screenshots, project structure and a security section; a scan found no secrets in files or git history.
 
+### 6. Test everything and make sure it works with no errors
+- **Time (UTC+8):** 12:52 PM
+- **Goal:** Prove the agents work end to end before submitting.
+- **Prompt:**
+  > Test the agent locally and check if it's 100% working with no errors.
+- **Result:** Typecheck, lint, unit tests and the production build were all clean. 13 invalid inputs were rejected with clear 400/413 errors. 8 varied real-AI events (MYR, USD, SGD, INR, EUR, GBP; past-midnight; 1-hour; impossible budget; 3 days away; a prompt-injection attempt in the notes) were run with the stream checked event by event. Four bugs found and fixed: on a rate limit, calls now switch model before waiting; over-long AI text is trimmed instead of rejecting the reply; revisions may never exceed the total budget (the impossible case had gone to MYR 2,800 of 500); a slot added in the final revision now gets its prep task from code. After the fixes, 7 of 8 events ran on the real AI (the 8th hit the free-tier limit after back-to-back runs and fell back to labelled demo mode), all code checks passed except "budget per guest", which only the user can fix, and the injection attempt leaked no prompt and no script. Demo mode without a key and the browser flow (no console errors, Copy as Markdown) were also checked.
+
 ## Phase 4: Documentation
 
 ---
@@ -218,6 +225,7 @@ OUTPUT JSON:
 RULES:
 - 4 to 9 lines. Amounts are whole numbers in the user's currency.
 - The lines must add up to between 80% and 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line. Use the money: an unspent budget is not a plan.
+- NEVER exceed the total budget, even when it is too small for the event or a reviewer asks for more money. When money is too tight, cut scope (fewer items, potluck, free venue) and say so in the notes.
 - Spend in proportion to this event: food and venue usually dominate; a workshop needs equipment and materials; a fest needs stage, sound and security.
 - Use prices that are realistic for the currency's country and the guest count. If money is tight, say in the notes how to save (potluck, free venue, DIY decorations).
 - "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").
@@ -269,6 +277,7 @@ ROLE: Devil's Advocate. You check the Workhorse's plan for mistakes and practica
 - vendor lead times that do not fit the days left
 - prices that are unrealistic for the currency's country
 Money left unallocated is the deliberate buffer (at least 5%): never flag it as a problem.
+The total budget is fixed by the user. Never ask to spend more than it; if it is too small, ask to cut scope instead. Code already tells the user when the budget per guest is unrealistic.
 
 OUTPUT JSON:
 {"verdict": "approve|revise", "issues": [{"severity": "high|medium|low", "target": "schedule|budget|checklist", "problem": "specific, quoting the plan", "fix": "the concrete change to make"}]}

@@ -49,6 +49,7 @@ OUTPUT JSON:
 RULES:
 - 4 to 9 lines. Amounts are whole numbers in the user's currency.
 - The lines must add up to between 80% and 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line. Use the money: an unspent budget is not a plan.
+- NEVER exceed the total budget, even when it is too small for the event or a reviewer asks for more money. When money is too tight, cut scope (fewer items, potluck, free venue) and say so in the notes.
 - Spend in proportion to this event: food and venue usually dominate; a workshop needs equipment and materials; a fest needs stage, sound and security.
 - Use prices that are realistic for the currency's country and the guest count. If money is tight, say in the notes how to save (potluck, free venue, DIY decorations).
 - "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").`;
@@ -76,6 +77,7 @@ ROLE: Devil's Advocate. You check the Workhorse's plan for mistakes and practica
 - vendor lead times that do not fit the days left
 - prices that are unrealistic for the currency's country
 Money left unallocated is the deliberate buffer (at least 5%): never flag it as a problem.
+The total budget is fixed by the user. Never ask to spend more than it; if it is too small, ask to cut scope instead. Code already tells the user when the budget per guest is unrealistic.
 
 OUTPUT JSON:
 {"verdict": "approve|revise", "issues": [{"severity": "high|medium|low", "target": "schedule|budget|checklist", "problem": "specific, quoting the plan", "fix": "the concrete change to make"}]}

@@ -12,11 +12,11 @@ export const LEAD_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 export const WORKER_MODEL = process.env.GROQ_WORKER_MODEL || "openai/gpt-oss-20b";
 export const CHECKLIST_MODEL = process.env.GROQ_CHECKLIST_MODEL || "qwen/qwen3.8-27b";
 const POOL = [LEAD_MODEL, WORKER_MODEL, CHECKLIST_MODEL];
-const MAX_WAIT_S = 4;
+const MAX_WAIT_S = 10;
 
 // One Groq JSON-mode call, validated with zod. A failed call, bad JSON or a schema error is retried once,
-// with the validation error fed back to the model. A rate limit (429) waits briefly, or moves the call
-// to another model in the pool (each has its own per-minute budget); neither counts as a failed attempt.
+// with the validation error fed back to the model. A rate limit (429) moves the call to another model in the
+// pool, then waits once all are busy; neither counts as a failed attempt.
 export async function askJson<T>(system: string, user: unknown, schema: z.ZodType<T>, preferred = LEAD_MODEL): Promise<T> {
   const models = [preferred, ...POOL.filter((m) => m !== preferred)];
   let model = models.shift()!;
@@ -50,12 +50,11 @@ export async function askJson<T>(system: string, user: unknown, schema: z.ZodTyp
     }
     if (!res.ok) {
       lastError = `HTTP ${res.status} retry-after ${res.headers.get("retry-after")}`;
-      const wait = Number(res.headers.get("retry-after") ?? 2);
       if (res.status === 429 && waits < 4) {
         waits++;
         attempt--;
-        if (wait <= MAX_WAIT_S || !models.length) await new Promise((r) => setTimeout(r, Math.min(wait + 0.5, 15) * 1000));
-        else model = models.shift()!;
+        if (models.length) model = models.shift()!; // another model has its own per-minute budget
+        else await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get("retry-after")) || 3, MAX_WAIT_S) * 1000));
       }
       continue;
     }

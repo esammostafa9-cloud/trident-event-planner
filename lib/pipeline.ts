@@ -184,6 +184,22 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
     }
   }
 
+  // Last safety net: a slot added in the final revision may have no prep task yet. Adding one is
+  // mechanical, so code does it and says so, instead of leaving the plan one task short.
+  const unprepped = runChecks(input, { schedule, budget, checklist }).find((c) => c.id === "prep_coverage" && !c.ok);
+  if (unprepped) {
+    const covered = (t: string) => runChecks(input, { schedule: { ...schedule, items: [schedule.items.find((i) => i.title === t)!] }, budget, checklist }).find((c) => c.id === "prep_coverage")!.ok;
+    const missing = schedule.items.filter((i) => !covered(i.title));
+    checklist = {
+      ...checklist,
+      items: [...checklist.items, ...missing.map((i) => ({ task: `Confirm who, what and when for ${i.title}`, when: "day_before" as const, owner: i.owner, forItem: i.title }))],
+    };
+    const open = issues.find((i) => i.id.endsWith("prep_coverage"));
+    const change = `Added a prep task for: ${missing.map((i) => i.title).join(", ")}`;
+    if (open) fixes.set(open.id, change);
+    say("workhorse", "fix", { issueId: open?.id ?? "final-prep", change });
+  }
+
   const finalChecks = runChecks(input, { schedule, budget, checklist });
   const final: FinalIssue[] = issues.map((i) => {
     const check = i.source === "code" ? finalChecks.find((c) => i.id.endsWith(c.id)) : undefined;
