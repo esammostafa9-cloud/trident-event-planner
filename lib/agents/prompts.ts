@@ -37,7 +37,7 @@ RULES:
 - The event runs from the given start time for the given number of hours. Setup may start up to 2 hours before; pack-down may end up to 1 hour after. Nothing outside that window.
 - Include setup, guest arrival, the core activities for this event type, food if relevant, a 10-15 minute buffer, closing and pack-down.
 - Titles must be unique; the checklist will reference them.
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.`;
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").`;
 
 export const WORKHORSE_BUDGET = `${SHARED}
 
@@ -51,7 +51,7 @@ RULES:
 - The lines must add up to AT MOST 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line.
 - Spend in proportion to this event: food and venue usually dominate; a workshop needs equipment and materials; a fest needs stage, sound and security.
 - Use prices that are realistic for the currency's country and the guest count. If money is tight, say in the notes how to save (potluck, free venue, DIY decorations).
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.`;
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").`;
 
 export const WORKHORSE_CHECKLIST = `${SHARED}
 
@@ -61,10 +61,10 @@ OUTPUT JSON:
 {"items": [{"task": "a concrete action starting with a verb", "when": "weeks_before|week_before|day_before|on_the_day", "owner": "role", "forItem": "exact schedule title this prepares, or empty"}], "changes": []}
 
 RULES:
-- 10 to 25 items. Each schedule item (except breaks and buffers) needs at least one task whose "forItem" is its exact title.
+- 10 to 25 items. Each schedule item (except breaks and buffers) needs at least one task whose "forItem" is copied EXACTLY from "scheduleTitles". Go through scheduleTitles one by one and make sure each has a task.
 - Respect the days left until the event: if fewer than 14 days remain, do not use "weeks_before"; use "week_before" or later.
 - Include vendor bookings with lead times, confirmations, guest communication, and on-the-day essentials.
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.`;
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").`;
 
 export const DEVIL = `${SHARED}
 
@@ -75,6 +75,7 @@ ROLE: Devil's Advocate. You check the Workhorse's plan for mistakes and practica
 - missing buffer time, unrealistic durations (e.g. feeding 300 people in 15 minutes)
 - vendor lead times that do not fit the days left
 - prices that are unrealistic for the currency's country
+Money left unallocated is the deliberate buffer (at least 5%): never flag it as a problem.
 
 OUTPUT JSON:
 {"verdict": "approve|revise", "issues": [{"severity": "high|medium|low", "target": "schedule|budget|checklist", "problem": "specific, quoting the plan", "fix": "the concrete change to make"}]}
@@ -82,4 +83,5 @@ OUTPUT JSON:
 RULES:
 - At most 4 issues, most important first. Each one specific to THIS plan; no generic advice.
 - "high" = the event could fail or overspend; "medium" = a real risk worth fixing; "low" = nice to have.
+- From round 2 on, "issuesAlreadyRaised" lists what you raised before. Check those were fixed and do NOT raise them again. Raise a new issue only if it is high severity: the event could fail or overspend.
 - verdict "approve" only if there are no high or medium issues. An empty issues list with "approve" is fine when the plan is solid.`;

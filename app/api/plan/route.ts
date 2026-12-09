@@ -1,7 +1,7 @@
 import { plan } from "@/lib/pipeline";
 import { InputSchema, type PlanEvent } from "@/lib/schema";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const raw = await req.text();

@@ -119,7 +119,7 @@ export const demoBrain: Brain = {
     await wait(900);
     return { ...checklist(input, sch, Boolean(prev)), changes: issues ? changesFor(issues) : [] };
   },
-  async critique(input, _plan, _failed, round) {
+  async critique(input, _plan, _failed, round, _earlier) {
     await wait(900);
     if (round > 1) return { verdict: "approve", issues: [] };
     return {

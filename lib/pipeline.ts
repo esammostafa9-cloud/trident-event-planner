@@ -2,7 +2,7 @@
 import { MASTERMIND, WORKHORSE_BUDGET, WORKHORSE_CHECKLIST, WORKHORSE_SCHEDULE, DEVIL } from "./agents/prompts.ts";
 import { daysUntil, runChecks, type CheckResult } from "./checks.ts";
 import { demoBrain } from "./demo.ts";
-import { askJson, hasKey } from "./llm.ts";
+import { askJson, CHECKLIST_MODEL, hasKey, WORKER_MODEL } from "./llm.ts";
 import {
   BudgetSchema, ChecklistSchema, CritiqueSchema, ScheduleSchema, StepsSchema,
   type Budget, type Checklist, type Critique, type FinalIssue, type Issue, type Plan,
@@ -17,10 +17,17 @@ export type Brain = {
   schedule(input: PlanInput, step: Step, ...r: Revise<Schedule>): Promise<Schedule>;
   budget(input: PlanInput, step: Step, ...r: Revise<Budget>): Promise<Budget>;
   checklist(input: PlanInput, step: Step, schedule: Schedule, ...r: Revise<Checklist>): Promise<Checklist>;
-  critique(input: PlanInput, plan: Plan, failed: CheckResult[], round: number): Promise<Critique>;
+  critique(input: PlanInput, plan: Plan, failed: CheckResult[], round: number, earlier: Issue[]): Promise<Critique>;
 };
 
-const MAX_ROUNDS = 2;
+const MAX_ROUNDS = 3; // 3 checks = at most 2 revision rounds
+const RESTATE: Record<string, RegExp> = {
+  budget_total: /exceed|over (the )?budget|overspend/i,
+  budget_buffer: /buffer|contingency/i,
+  schedule_order: /overlap|clash/i,
+  prep_coverage: /prep(aration)? task|no task for/i,
+  checklist_timeline: /weeks[ _]before/i,
+};
 
 const event = (input: PlanInput) => ({
   ...input,
@@ -33,16 +40,21 @@ const revision = (prev: unknown, issues?: Issue[]) =>
 const aiBrain: Brain = {
   steps: (input) => askJson(MASTERMIND, { event: event(input) }, StepsSchema),
   schedule: (input, step, prev, issues) =>
-    askJson(WORKHORSE_SCHEDULE, { event: event(input), assignment: step, ...revision(prev, issues) }, ScheduleSchema),
+    askJson(WORKHORSE_SCHEDULE, { event: event(input), assignment: step, ...revision(prev, issues) }, ScheduleSchema, WORKER_MODEL),
+  // The buffer is whatever is left unallocated, so a "contingency" line would just hide it.
   budget: (input, step, prev, issues) =>
-    askJson(WORKHORSE_BUDGET, { event: event(input), assignment: step, ...revision(prev, issues) }, BudgetSchema),
+    askJson(WORKHORSE_BUDGET, { event: event(input), assignment: step, ...revision(prev, issues) }, BudgetSchema, WORKER_MODEL).then((b) => ({
+      ...b,
+      lines: b.lines.filter((l) => !/contingency|buffer|reserve|miscellaneous/i.test(l.category)),
+    })),
   checklist: (input, step, schedule, prev, issues) =>
     askJson(
       WORKHORSE_CHECKLIST,
-      { event: event(input), assignment: step, schedule: schedule.items, ...revision(prev, issues) },
+      { event: event(input), assignment: step, schedule: schedule.items, scheduleTitles: schedule.items.map((i) => i.title), ...revision(prev, issues) },
       ChecklistSchema,
+      CHECKLIST_MODEL,
     ),
-  critique: (input, plan, failed, round) =>
+  critique: (input, plan, failed, round, earlier) =>
     askJson(
       DEVIL,
       {
@@ -50,6 +62,7 @@ const aiBrain: Brain = {
         round,
         plan: { schedule: plan.schedule.items, budget: plan.budget.lines, checklist: plan.checklist.items },
         failedCodeChecks: failed.map((c) => `${c.label}: ${c.detail}`),
+        issuesAlreadyRaised: earlier.filter((i) => i.source === "review").map((i) => i.problem),
       },
       CritiqueSchema,
     ),
@@ -100,6 +113,7 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
   const issues: Issue[] = [];
   const fixes = new Map<string, string>();
   let rounds = 0;
+  let carried: Issue[] = []; // issues whose fix call failed last round
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     rounds = round;
@@ -107,14 +121,21 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
     const checks = runChecks(input, current);
     const failed = checks.filter((c) => !c.ok);
     say("devil", "thinking", { text: `Round ${round}: ${checks.length} code checks, ${failed.length} failed. Now reviewing for practical risks` });
-    const critique = await brain.critique(input, current, failed, round);
+    const critique = await brain.critique(input, current, failed, round, issues).catch((): Critique => {
+      say("system", "message", { text: "The AI risk review is unavailable this round (the AI service is busy). The code checks still ran." });
+      return { verdict: "approve", issues: [] };
+    });
 
     // A check still failing from an earlier round is the same issue, not a new one.
     const codeIssues = failed.map(
       (c): Issue =>
         issues.find((i) => i.source === "code" && i.id.endsWith(c.id)) ?? { id: `r${round}-${c.id}`, round, source: "code", severity: c.severity, target: c.target, problem: `${c.label}: no. ${c.detail}` },
     );
-    const found = [...codeIssues, ...critique.issues.map((i, k): Issue => ({ id: `r${round}-review-${k}`, round, source: "review", ...i }))];
+    // The model sometimes restates a failed code check; keep the code version only.
+    const restates = (p: string) => failed.some((c) => RESTATE[c.id]?.test(p));
+    // After round 1 the Devil verifies fixes; only a new high-severity risk is worth another loop.
+    const fresh = critique.issues.filter((i) => !restates(i.problem) && (round === 1 || i.severity === "high"));
+    const found = [...codeIssues, ...carried, ...fresh.map((i, k): Issue => ({ id: `r${round}-review-${k}`, round, source: "review", ...i }))];
     for (const i of found) say("devil", "issue", i);
     issues.push(...found.filter((i) => !issues.includes(i)));
 
@@ -134,19 +155,29 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
     say("devil", "message", { text: `Sent back to Workhorse: ${blocking.length} issue(s) in the ${targets.join(", ")}.`, sentBack: true, targets });
 
     say("workhorse", "thinking", { text: `Fixing the ${targets.join(", ")}` });
+    // If one fix call fails, keep that part's previous draft; its issues simply stay open.
+    const stuck = new Set<StepId>();
+    carried = [];
+    const keep = <T,>(t: StepId, p: Promise<T>, prev: T) => p.catch(() => (stuck.add(t), prev));
     [schedule, budget] = await Promise.all([
-      targets.includes("schedule") ? brain.schedule(input, stepOf("schedule"), schedule, forT("schedule")) : schedule,
-      targets.includes("budget") ? brain.budget(input, stepOf("budget"), budget, forT("budget")) : budget,
+      targets.includes("schedule") ? keep("schedule", brain.schedule(input, stepOf("schedule"), schedule, forT("schedule")), schedule) : schedule,
+      targets.includes("budget") ? keep("budget", brain.budget(input, stepOf("budget"), budget, forT("budget")), budget) : budget,
     ]);
     // A changed schedule means the checklist must be re-synced, even with no issues of its own.
-    if (targets.includes("checklist") || targets.includes("schedule"))
-      checklist = await brain.checklist(input, stepOf("checklist"), schedule, checklist, forT("checklist"));
+    if (targets.includes("checklist") || (targets.includes("schedule") && !stuck.has("schedule")))
+      checklist = await keep("checklist", brain.checklist(input, stepOf("checklist"), schedule, checklist, forT("checklist")), checklist);
 
     const revised: Record<StepId, { changes: string[] }> = { schedule, budget, checklist };
     for (const t of targets) {
+      if (stuck.has(t)) {
+        carried.push(...forT(t).filter((i) => i.source === "review"));
+        say("workhorse", "message", { text: `Could not revise the ${t} this round (the AI service is busy); the Devil will send it back again.` });
+        continue;
+      }
       say("workhorse", "result", { kind: t, data: revised[t] });
       forT(t).forEach((i, k) => {
-        const change = revised[t].changes[k] ?? `Revised the ${t}`;
+        const c = revised[t].changes;
+        const change = c[k] ?? (i.fix ? `Applied: ${i.fix}` : `Revised the ${t}`);
         fixes.set(i.id, change);
         say("workhorse", "fix", { issueId: i.id, change });
       });

@@ -43,10 +43,10 @@ export function runChecks(input: PlanInput, plan: Plan, now = new Date()): Check
   const clash = items.find((i, k) => k > 0 && i.s < items[k - 1].e);
   const outside = items.find((i) => i.s < -SETUP_BEFORE_MIN || i.e > durationHours * 60 + PACKDOWN_AFTER_MIN);
 
-  const prepFor = plan.checklist.items.map((c) => norm(c.forItem)).filter(Boolean);
+  const prepFor = plan.checklist.items.flatMap((c) => [norm(c.forItem), norm(c.task)]).filter(Boolean);
   const missingPrep = items
     .filter((i) => !NO_PREP.test(i.title))
-    .filter((i) => !prepFor.some((p) => p === norm(i.title) || p.includes(norm(i.title)) || norm(i.title).includes(p)))
+    .filter((i) => !prepFor.some((p) => p.includes(norm(i.title))))
     .map((i) => i.title);
 
   const days = daysUntil(input.date, now);
