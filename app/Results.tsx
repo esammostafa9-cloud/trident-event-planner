@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { money } from "@/lib/checks";
-import { makePdf, type PdfLine } from "@/lib/pdf";
+import { planPdf, WHEN_LABEL, WHEN_ORDER } from "@/lib/planPdf";
 import type { Done } from "./Planner";
 
-const WHEN_LABEL = { weeks_before: "Weeks before", week_before: "The week before", day_before: "The day before", on_the_day: "On the day" } as const;
-const WHEN_ORDER = Object.keys(WHEN_LABEL) as (keyof typeof WHEN_LABEL)[];
 
 // Violet shades for the donut, from the accent tokens; the buffer uses the "ok" token.
 const shade = (i: number, n: number) => `color-mix(in oklch, var(--accent-text) ${Math.round(100 - (i / Math.max(n - 1, 1)) * 85)}%, var(--accent-strong))`;
@@ -43,48 +41,6 @@ export function toMarkdown({ input, plan, checks, issues, mode }: Done) {
     ...issues.map((i) => `- [${i.status === "fixed" ? "fixed" : "open"}] (${i.severity}) ${i.problem}${i.change ? ` → ${i.change}` : ""}`),
   ];
   return md.join("\n");
-}
-
-const VIOLET: [number, number, number] = [0.36, 0.13, 0.71];
-const GREY: [number, number, number] = [0.42, 0.42, 0.46];
-
-// The same content as the Markdown export, laid out for a downloadable PDF.
-export function planPdf({ input, plan, checks, issues, mode }: Done) {
-  const cur = input.currency;
-  const total = plan.budget.lines.reduce((s, l) => s + l.amount, 0);
-  const buffer = Math.max(input.budget - total, 0);
-  const pct = (n: number) => `${Math.round((n / input.budget) * 100)}%`;
-  const h = (text: string): PdfLine => ({ text, size: 14, bold: true, color: VIOLET, gap: 14 });
-  const open = issues.filter((i) => i.status === "open").length;
-  const lines: PdfLine[] = [
-    { text: `${input.eventType} plan`, size: 22, bold: true },
-    { text: `${input.date} · ${input.startTime}, ${input.durationHours} h · ${input.guests} guests · budget ${money(input.budget, cur)}${input.location ? ` · ${input.location}` : ""}`, color: GREY, gap: 2 },
-    { text: `Made by Trident (${mode === "ai" ? "AI agents" : "demo mode"}). ${checks.filter((c) => c.ok).length}/${checks.length} code checks passed${open ? `, ${open} item(s) left for you to decide` : ""}.`, color: GREY },
-    h("Schedule"),
-    ...plan.schedule.items.flatMap((i): PdfLine[] => [
-      { text: `${i.start}–${i.end}   ${i.title}`, bold: true, gap: 4 },
-      { text: `${i.owner}${i.note ? ` · ${i.note}` : ""}`, color: GREY, indent: 65 },
-    ]),
-    h("Budget split"),
-    ...plan.budget.lines.flatMap((l): PdfLine[] => [
-      { text: `${l.category}: ${money(l.amount, cur)} (${pct(l.amount)})`, bold: true, gap: 4 },
-      ...(l.note ? [{ text: l.note, color: GREY, indent: 12 }] : []),
-    ]),
-    { text: `Buffer (unallocated): ${money(buffer, cur)} (${pct(buffer)})`, bold: true, gap: 4, color: [0.02, 0.5, 0.35] },
-    h("Checklist"),
-    ...WHEN_ORDER.flatMap((w) => {
-      const items = plan.checklist.items.filter((i) => i.when === w);
-      return items.length ? [{ text: WHEN_LABEL[w], bold: true, gap: 6 }, ...items.map((i): PdfLine => ({ text: `[  ]  ${i.task} (${i.owner})`, indent: 12 }))] : [];
-    }),
-    h("What the Devil caught"),
-    ...(issues.length ? [] : [{ text: "Nothing to send back: the plan passed review first time." }]),
-    ...issues.flatMap((i): PdfLine[] => [
-      { text: `${i.status === "fixed" ? "Fixed" : "Open"} · ${i.severity} risk · ${i.target}`, bold: true, gap: 6, color: i.status === "fixed" ? [0.02, 0.5, 0.35] : [0.7, 0.4, 0] },
-      { text: `Problem: ${i.problem}`, indent: 12 },
-      ...(i.change && i.status === "fixed" ? [{ text: `Fix: ${i.change}`, indent: 12 }] : []),
-    ]),
-  ];
-  return makePdf(lines, `${input.eventType} plan`);
 }
 
 export function Results({ done }: { done: Done }) {

@@ -205,6 +205,43 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 
   Also: an oversized body is now refused before it is read.
 
+### 12. Executive-ready PDF export
+- **Time (UTC+8):** 1:45 PM
+- **Goal:** Make the downloaded plan look like a finished document, not a text dump.
+- **Prompt:**
+  > Update the PDF export so every downloaded PDF is cleanly structured and professionally formatted:
+  > 1. **Clean layout:** only the core content (no navigation, buttons or app UI), with proper page margins and whitespace.
+  > 2. **Typography and hierarchy:** clear headings, subheadings, body text and lists, with readable sizes and line spacing.
+  > 3. **Pagination and tables:** no page breaks inside headings or table rows; multi-page content flows naturally.
+  > 4. **Polished formatting:** tables and the agents' structured output render cleanly, with no raw syntax and no clipped text.
+- **Result:** `lib/pdf.ts` became a small layout engine with real Helvetica glyph widths, so text wraps exactly to its column and money right-aligns. `lib/planPdf.ts` builds the document:
+  - a cover with a coloured status panel
+  - schedule and budget tables whose header row repeats on each new page, with total and buffer rows
+  - drawn tick boxes for the checklist
+  - a code-check table with Pass/Warning
+  - "What the Devil's Advocate caught" cards that are never split across pages
+  - page numbers in the footer
+
+  Headings are never left at the bottom of a page, and Markdown markers are stripped. Print styles gained A4 margins and `break-inside: avoid` for tables and lists. Tests render a full demo plan and check the PDF structure and that every line fits its column.
+
+### 13. Professional repository setup
+- **Time (UTC+8):** 2:00 PM
+- **Goal:** A clean, professional public repository before the final deployment.
+- **Prompt:**
+  > Reorganize and polish this repository to a professional, production-ready standard before the Vercel deployment:
+  > 1. **Structure and security audit:** clean up the directory layout and audit the whole repo (`.gitignore`, no secrets or `.env` files exposed, dependencies).
+  > 2. **README overhaul:** open with a concise problem statement and solution, add a clear "What makes it different" section, show screenshots as a compact side-by-side grid, and move the detailed security notes out.
+  > 3. **SECURITY.md:** put all security details in a dedicated file.
+  > 4. **Prompt log:** review the prompt log and polish any rough prompts so they read clearly while keeping their intent.
+  > Also set up the GitHub repository settings professionally, then confirm the cleanup and audit are complete.
+- **Result:**
+  - **Tooling:** unused Spec Kit tooling (`.specify/`) is no longer tracked, and `.gitignore` is rewritten into clear groups.
+  - **Scripts:** `npm test` and `npm run typecheck` added.
+  - **README:** opens with the problem, the solution (an agent table) and what makes it different, with a three-screenshot grid.
+  - **SECURITY.md:** holds the secrets, input validation, prompt-injection, abuse, headers and dependency notes, the known limits, and a private reporting link.
+  - **GitHub:** description, website link and 10 topics set; wiki and projects turned off; private vulnerability reporting turned on.
+  - **Audit:** no secrets in files or history, only `.env.example` tracked, `npm audit` clean, one branch.
+
 ## Phase 4: Documentation
 
 ---

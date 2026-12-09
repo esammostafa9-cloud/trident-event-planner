@@ -1,6 +1,6 @@
 # Hackathon rules for Claude
 
-Solo build for PromptWars x Syntax Squad (Hack2skill), Wed 9 Dec 2026. The source of truth is the organisers' official quick-guidelines PDF (all its times are IST). The project principles are in `.specify/memory/constitution.md`; follow them.
+Solo build for PromptWars x Syntax Squad (Hack2skill), Wed 9 Dec 2026. The source of truth is the organisers' official quick-guidelines PDF (all its times are IST). The project principles are in `.specify/memory/constitution.md` (local tooling, not committed); follow them.
 
 ## Schedule (the user is in Malaysia, UTC+8 = IST + 2:30)
 

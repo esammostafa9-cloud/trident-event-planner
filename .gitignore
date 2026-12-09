@@ -1,35 +1,29 @@
-# Secrets
+# Secrets: never commit keys
 .env
 .env.*
 !.env.example
+*.pem
 
-# Dependencies and builds
+# Dependencies and build output
 node_modules/
 .next/
-dist/
-build/
 out/
+build/
+dist/
 .vercel/
-__pycache__/
-*.pyc
-.venv/
-venv/
+*.tsbuildinfo
+next-env.d.ts
 
-# Local notes and editor/OS files
+# Local tooling and notes (not part of the app)
+.claude/
+.specify/
+.ui-check/
+design-ref/
+MASTER-PROMPT.md
 PREP-CHECKLIST.md
 KICKOFF-PROMPTS.md
-.claude/settings.local.json
+
+# OS and editor files
 .DS_Store
 Thumbs.db
 *.log
-design-ref/
-.ui-check/
-MASTER-PROMPT.md
-
-# Next.js
-*.tsbuildinfo
-next-env.d.ts
-*.pem
-.claude/
-
-.vercel

@@ -47,8 +47,12 @@ body {
 @media print {
   /* The theme is light-on-dark; without this, text prints white on white paper. */
   :root { --bg: #fff; --surface: #fff; --panel: #fff; --panel-strong: #f4f4f5; --line: #d4d4d8; --text: #111; --muted: #52525b; --accent-text: #5b21b6; --ok: #047857; --warn: #b45309; --bad: #b91c1c; }
-  body { background: #fff; color: #000; }
-  .rounded-3xl { break-inside: avoid-page; }
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .rounded-3xl { border-color: var(--line); box-shadow: none; break-inside: avoid-page; }
+  h2, h3, legend { break-after: avoid-page; }
+  table, tr, li, fieldset, figure { break-inside: avoid; }
+  thead { display: table-header-group; }
   .no-print { display: none !important; }
 }
 
