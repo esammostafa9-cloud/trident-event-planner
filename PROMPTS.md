@@ -242,6 +242,22 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   - **GitHub:** description, website link and 10 topics set; wiki and projects turned off; private vulnerability reporting turned on.
   - **Audit:** no secrets in files or history, only `.env.example` tracked, `npm audit` clean, one branch.
 
+### 14. Production QA on the live site
+- **Time (UTC+8):** 2:07 PM
+- **Goal:** Prove the deployed app works end to end, with the real API key, before submitting.
+- **Prompt:**
+  > Bring the hero screenshot into the README introduction. Then run a full post-deployment QA pass against the live Vercel URL:
+  > 1. **Routing and assets:** every route, image and font loads, with no hydration errors, broken links or 404/500 responses.
+  > 2. **API and environment:** the serverless endpoint authenticates with the production key, handles errors properly, and has no CORS or timeout failures.
+  > 3. **End-to-end flows:** a full plan through all three agents, the results, and the PDF export.
+  > 4. **Console and network:** no unhandled errors, failed requests or slow endpoints during use.
+  > 5. **Devices and security:** desktop and mobile layouts; no keys, debug logs or stack traces in client bundles or responses.
+  > Report pass/fail for each flow and fix any production regression. Then draft the LinkedIn post.
+- **Result:**
+  - **Passed:** all routes, assets and links load, the security headers are live, invalid input gets clear 400s, and there are no CORS headers (same-origin only). Client bundles (600 KB) contain no key, no Groq URL and no system prompt. The live API ran the real AI end to end with 7/7 checks. There were no console errors at desktop or mobile width, and the PDF downloads.
+  - **Regression found:** live runs took 77–93 s (the function limit is 120 s), because today's heavy testing had put two Groq models on long cooldowns and every call retried them first.
+  - **Fixes:** a model refused with a long wait is now skipped until it recovers, and no new revision round starts after 70 s, so a run always finishes. When every model is saturated, the run still falls back to the labelled demo mode, as designed.
+
 ## Phase 4: Documentation
 
 ---
