@@ -1,0 +1,162 @@
+// The Trident: Mastermind breaks the job down, Workhorse builds, Devil's Advocate checks and sends work back.
+import { MASTERMIND, WORKHORSE_BUDGET, WORKHORSE_CHECKLIST, WORKHORSE_SCHEDULE, DEVIL } from "./agents/prompts.ts";
+import { daysUntil, runChecks, type CheckResult } from "./checks.ts";
+import { demoBrain } from "./demo.ts";
+import { askJson, hasKey } from "./llm.ts";
+import {
+  BudgetSchema, ChecklistSchema, CritiqueSchema, ScheduleSchema, StepsSchema,
+  type Budget, type Checklist, type Critique, type FinalIssue, type Issue, type Plan,
+  type PlanEvent, type PlanInput, type Schedule, type StepId, type Steps,
+} from "./schema.ts";
+
+type Step = Steps["steps"][number];
+type Revise<T> = [prev?: T, issues?: Issue[]];
+
+export type Brain = {
+  steps(input: PlanInput): Promise<Steps>;
+  schedule(input: PlanInput, step: Step, ...r: Revise<Schedule>): Promise<Schedule>;
+  budget(input: PlanInput, step: Step, ...r: Revise<Budget>): Promise<Budget>;
+  checklist(input: PlanInput, step: Step, schedule: Schedule, ...r: Revise<Checklist>): Promise<Checklist>;
+  critique(input: PlanInput, plan: Plan, failed: CheckResult[], round: number): Promise<Critique>;
+};
+
+const MAX_ROUNDS = 2;
+
+const event = (input: PlanInput) => ({
+  ...input,
+  daysUntilEvent: daysUntil(input.date),
+  budgetPerGuest: Math.round(input.budget / input.guests),
+});
+const revision = (prev: unknown, issues?: Issue[]) =>
+  prev ? { previousDraft: prev, issuesToFix: (issues ?? []).map((i) => ({ problem: i.problem, fix: i.fix })) } : {};
+
+const aiBrain: Brain = {
+  steps: (input) => askJson(MASTERMIND, { event: event(input) }, StepsSchema),
+  schedule: (input, step, prev, issues) =>
+    askJson(WORKHORSE_SCHEDULE, { event: event(input), assignment: step, ...revision(prev, issues) }, ScheduleSchema),
+  budget: (input, step, prev, issues) =>
+    askJson(WORKHORSE_BUDGET, { event: event(input), assignment: step, ...revision(prev, issues) }, BudgetSchema),
+  checklist: (input, step, schedule, prev, issues) =>
+    askJson(
+      WORKHORSE_CHECKLIST,
+      { event: event(input), assignment: step, schedule: schedule.items, ...revision(prev, issues) },
+      ChecklistSchema,
+    ),
+  critique: (input, plan, failed, round) =>
+    askJson(
+      DEVIL,
+      {
+        event: event(input),
+        round,
+        plan: { schedule: plan.schedule.items, budget: plan.budget.lines, checklist: plan.checklist.items },
+        failedCodeChecks: failed.map((c) => `${c.label}: ${c.detail}`),
+      },
+      CritiqueSchema,
+    ),
+};
+
+type Emit = (e: PlanEvent) => void;
+
+export async function plan(input: PlanInput, emit: Emit) {
+  if (hasKey()) {
+    try {
+      return await run(input, emit, aiBrain, "ai");
+    } catch (e) {
+      emit({
+        agent: "system",
+        type: "message",
+        payload: {
+          reset: true,
+          text: `The AI service did not answer (${e instanceof Error ? e.message : "error"}). Switched to demo mode so you still get a checked plan.`,
+        },
+      });
+    }
+  } else {
+    emit({ agent: "system", type: "message", payload: { text: "Demo mode: no AI key is configured, so a built-in planner plays the three agents. The code checks are real." } });
+  }
+  return run(input, emit, demoBrain, "demo");
+}
+
+async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "demo") {
+  const say = (agent: PlanEvent["agent"], type: PlanEvent["type"], payload: PlanEvent["payload"]) =>
+    emit({ agent, type, payload });
+
+  say("mastermind", "thinking", { text: "Breaking the event into steps" });
+  const steps = await brain.steps(input);
+  const stepOf = (id: StepId) => steps.steps.find((s) => s.id === id)!;
+  say("mastermind", "result", { kind: "steps", data: steps });
+  say("mastermind", "message", { text: steps.summary });
+  for (const s of steps.steps) say("mastermind", "message", { text: `Assigned to Workhorse: ${s.title}`, acceptance: s.acceptance });
+
+  say("workhorse", "thinking", { text: "Drafting the schedule and the budget split" });
+  let [schedule, budget] = await Promise.all([brain.schedule(input, stepOf("schedule")), brain.budget(input, stepOf("budget"))]);
+  say("workhorse", "result", { kind: "schedule", data: schedule });
+  say("workhorse", "result", { kind: "budget", data: budget });
+  say("workhorse", "thinking", { text: "Writing the checklist from the schedule" });
+  let checklist = await brain.checklist(input, stepOf("checklist"), schedule);
+  say("workhorse", "result", { kind: "checklist", data: checklist });
+  say("workhorse", "message", { text: `First draft done: ${schedule.items.length} slots, ${budget.lines.length} budget lines, ${checklist.items.length} tasks.` });
+
+  const issues: Issue[] = [];
+  const fixes = new Map<string, string>();
+  let rounds = 0;
+
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    rounds = round;
+    const current: Plan = { schedule, budget, checklist };
+    const checks = runChecks(input, current);
+    const failed = checks.filter((c) => !c.ok);
+    say("devil", "thinking", { text: `Round ${round}: ${checks.length} code checks, ${failed.length} failed. Now reviewing for practical risks` });
+    const critique = await brain.critique(input, current, failed, round);
+
+    const found: Issue[] = [
+      ...failed.map((c): Issue => ({ id: `r${round}-${c.id}`, round, source: "code", severity: c.severity, target: c.target, problem: `${c.label}: no. ${c.detail}` })),
+      ...critique.issues.map((i, k): Issue => ({ id: `r${round}-review-${k}`, round, source: "review", ...i })),
+    ];
+    for (const i of found) say("devil", "issue", i);
+    issues.push(...found);
+
+    // per_guest can only be fixed by the user (more money or fewer guests), so it never blocks.
+    const blocking = found.filter((i) => i.severity !== "low" && !i.id.endsWith("per_guest"));
+    if (!blocking.length) {
+      say("devil", "message", { text: round === 1 ? "I tried to break it and could not. Plan approved." : "Every blocking problem is fixed. Plan approved.", verdict: "approve" });
+      break;
+    }
+    if (round === MAX_ROUNDS) {
+      say("devil", "message", { text: `Revision limit reached: ${blocking.length} issue(s) remain and are flagged for you below.`, verdict: "flagged" });
+      break;
+    }
+
+    const targets = [...new Set(blocking.map((i) => i.target))];
+    const forT = (t: StepId) => blocking.filter((i) => i.target === t);
+    say("devil", "message", { text: `Sent back to Workhorse: ${blocking.length} issue(s) in the ${targets.join(", ")}.`, sentBack: true, targets });
+
+    say("workhorse", "thinking", { text: `Fixing the ${targets.join(", ")}` });
+    [schedule, budget] = await Promise.all([
+      targets.includes("schedule") ? brain.schedule(input, stepOf("schedule"), schedule, forT("schedule")) : schedule,
+      targets.includes("budget") ? brain.budget(input, stepOf("budget"), budget, forT("budget")) : budget,
+    ]);
+    // A changed schedule means the checklist must be re-synced, even with no issues of its own.
+    if (targets.includes("checklist") || targets.includes("schedule"))
+      checklist = await brain.checklist(input, stepOf("checklist"), schedule, checklist, forT("checklist"));
+
+    const revised: Record<StepId, { changes: string[] }> = { schedule, budget, checklist };
+    for (const t of targets) {
+      say("workhorse", "result", { kind: t, data: revised[t] });
+      forT(t).forEach((i, k) => {
+        const change = revised[t].changes[k] ?? `Revised the ${t}`;
+        fixes.set(i.id, change);
+        say("workhorse", "fix", { issueId: i.id, change });
+      });
+    }
+  }
+
+  const finalChecks = runChecks(input, { schedule, budget, checklist });
+  const final: FinalIssue[] = issues.map((i) => {
+    const check = i.source === "code" ? finalChecks.find((c) => i.id.endsWith(c.id)) : undefined;
+    const fixed = check ? check.ok : fixes.has(i.id);
+    return { ...i, status: fixed ? "fixed" : "open", change: fixes.get(i.id), after: check?.ok ? check.detail : undefined };
+  });
+
+  say("system", "done", { mode, input, steps, plan: { schedule, budget, checklist }, checks: finalChecks, issues: final, rounds });
+}
