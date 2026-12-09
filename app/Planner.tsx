@@ -150,7 +150,7 @@ export default function Planner() {
   return (
     <div className="space-y-10">
       <form onSubmit={submit} className="no-print rounded-3xl border border-line bg-panel p-5 sm:p-8" aria-labelledby="form-title">
-        <h2 id="form-title" className="text-xl font-semibold">Tell the trio about your event</h2>
+        <h3 id="form-title" className="font-display text-xl font-bold">Your event</h3>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Fill in an example">
           <span className="text-sm text-muted">Try an example:</span>
           {EXAMPLES.map((x) => (
@@ -222,7 +222,7 @@ export default function Planner() {
       {started && (
         <section aria-labelledby="war-room" className="no-print">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="war-room" className="text-2xl font-bold">War room</h2>
+            <h2 id="war-room" className="font-display text-2xl font-bold">War room</h2>
             {notice && <p className="rounded-full border border-warn/40 px-3 py-1 text-xs text-warn">{notice}</p>}
           </div>
 
@@ -233,7 +233,7 @@ export default function Planner() {
                   <span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold ${AGENTS[k].tone} ${active === k ? "pulse" : ""}`}>{AGENTS[k].mark}</span>
                   <div className="min-w-0">
                     <p className="font-semibold">{AGENTS[k].name}</p>
-                    <p className="truncate text-xs text-muted">{status[k] ?? "Waiting"}</p>
+                    <p className="truncate text-xs text-muted">{done || active === k ? status[k] ?? "Waiting" : status[k] ? "Standing by" : "Waiting"}</p>
                   </div>
                 </div>
                 {k === "workhorse" && returned > 0 && (
@@ -280,9 +280,9 @@ function FeedRow({ item }: { item: FeedItem }) {
       <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold ${a?.tone ?? "bg-panel-strong"}`}>{a?.mark ?? "•"}</span>
       <p className={`min-w-0 text-sm [overflow-wrap:anywhere] ${item.kind === "thinking" ? "text-muted italic" : ""}`}>
         <span className="font-semibold">{a?.name ?? "System"}</span>
-        {item.kind === "issue" && <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.65rem] font-bold uppercase ${item.severity === "high" ? "bg-bad text-bg" : "bg-warn text-bg"}`}>{item.severity} · {item.tag}</span>}
-        {item.kind === "fix" && <span className="ml-2 rounded bg-ok px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-bg">Fixed</span>}
-        {item.kind === "sentBack" && <span className="ml-2 rounded bg-bad px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-bg">↩ Sent back</span>}
+        {item.kind === "issue" && <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.65rem] font-bold ${item.severity === "high" ? "bg-bad text-bg" : "bg-warn text-bg"}`}>{item.severity === "high" ? "High" : item.severity === "medium" ? "Medium" : "Low"}, {item.tag}</span>}
+        {item.kind === "fix" && <span className="ml-2 rounded bg-ok px-1.5 py-0.5 text-[0.65rem] font-bold text-bg">Fixed</span>}
+        {item.kind === "sentBack" && <span className="ml-2 rounded bg-bad px-1.5 py-0.5 text-[0.65rem] font-bold text-bg">↩ Sent back</span>}
         <span className="block text-text/90">{item.text}</span>
       </p>
     </li>

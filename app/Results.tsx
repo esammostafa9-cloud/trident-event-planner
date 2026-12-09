@@ -75,7 +75,7 @@ export function Results({ done }: { done: Done }) {
               <span aria-hidden>{passed === checks.length ? "✓" : "!"}</span>
               {passed === checks.length ? "Checked" : "Checked, with warnings"}: {passed}/{checks.length} code checks passed · {fixed} issue{fixed === 1 ? "" : "s"} fixed
             </p>
-            <h2 id="plan-title" className="mt-3 text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">Your {input.eventType.toLowerCase()} plan</h2>
+            <h2 id="plan-title" className="mt-3 font-display text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">Your {input.eventType.toLowerCase()} plan</h2>
             <p className="mt-1 text-sm text-muted">
               {input.date} · {input.guests} guests · {money(input.budget, cur)}{input.location && ` · ${input.location}`} · {mode === "ai" ? "planned by AI agents" : "demo mode"}
             </p>
@@ -102,7 +102,7 @@ export function Results({ done }: { done: Done }) {
       </div>
 
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
-        <h3 className="text-xl font-semibold">What the Devil caught</h3>
+        <h3 className="font-display text-xl font-bold">What the Devil caught</h3>
         {issues.length === 0 ? (
           <p className="mt-2 text-sm text-muted">The Devil tried to break this plan and found nothing to send back.</p>
         ) : (
@@ -110,7 +110,7 @@ export function Results({ done }: { done: Done }) {
             {issues.map((i) => (
               <li key={i.id} className="rounded-2xl border border-line p-4">
                 <p className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className={`rounded px-1.5 py-0.5 font-bold uppercase text-bg ${i.severity === "high" ? "bg-bad" : i.severity === "medium" ? "bg-warn" : "bg-muted"}`}>{i.severity}</span>
+                  <span className={`rounded px-1.5 py-0.5 font-bold text-bg ${i.severity === "high" ? "bg-bad" : i.severity === "medium" ? "bg-warn" : "bg-muted"}`}>{i.severity[0].toUpperCase() + i.severity.slice(1)}</span>
                   <span className="text-muted">Round {i.round} · {i.source === "code" ? "code check" : "AI review"} · {i.target}</span>
                   <span className={`ml-auto font-semibold ${i.status === "fixed" ? "text-ok" : "text-warn"}`}>{i.status === "fixed" ? "✓ Fixed" : "Still open"}</span>
                 </p>
@@ -127,12 +127,12 @@ export function Results({ done }: { done: Done }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
-          <h3 className="text-xl font-semibold">Schedule</h3>
+          <h3 className="font-display text-xl font-bold">Schedule</h3>
           <ol className="mt-4 space-y-0">
             {plan.schedule.items.map((i, k) => (
               <li key={k} className="relative border-l border-line pb-4 pl-5 last:pb-0">
                 <span aria-hidden className="absolute -left-[5px] top-1.5 size-2.5 rounded-full bg-accent" />
-                <p className="font-mono text-xs text-accent-text">{i.start}–{i.end}</p>
+                <p className="text-xs font-semibold tabular-nums text-accent-text">{i.start}–{i.end}</p>
                 <p className="font-medium [overflow-wrap:anywhere]">{i.title} <span className="text-sm font-normal text-muted">· {i.owner}</span></p>
                 {i.note && <p className="text-sm text-muted [overflow-wrap:anywhere]">{i.note}</p>}
               </li>
@@ -141,8 +141,8 @@ export function Results({ done }: { done: Done }) {
         </div>
 
         <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
-          <h3 className="text-xl font-semibold">Budget split</h3>
-          <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
+          <h3 className="font-display text-xl font-bold">Budget split</h3>
+          <div className="mt-4 flex flex-col items-center gap-6">
             <div role="img" aria-label={`Spend ${money(total, cur)} of ${money(input.budget, cur)}, buffer ${money(buffer, cur)}`} className="relative grid size-40 shrink-0 place-items-center rounded-full" style={{ background: donut }}>
               <div className="grid size-24 place-items-center rounded-full bg-bg text-center">
                 <span className="text-xs text-muted">Buffer<br /><span className="text-sm font-semibold text-ok">{money(buffer, cur)}</span></span>
@@ -165,14 +165,14 @@ export function Results({ done }: { done: Done }) {
                       {l.category}
                       {l.note && <span className="block pl-[1.125rem] text-xs text-muted [overflow-wrap:anywhere]">{l.note}</span>}
                     </th>
-                    <td className="py-1.5 text-right tabular-nums">{money(l.amount, cur)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-muted">{Math.round((l.amount / input.budget) * 100)}%</td>
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums">{money(l.amount, cur)}</td>
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted">{Math.round((l.amount / input.budget) * 100)}%</td>
                   </tr>
                 ))}
                 <tr className="border-t border-line">
                   <th scope="row" className="py-1.5 text-left font-normal text-ok"><span aria-hidden className="mr-2 inline-block size-2.5 rounded-sm bg-ok" />Buffer</th>
-                  <td className="py-1.5 text-right tabular-nums text-ok">{money(buffer, cur)}</td>
-                  <td className="py-1.5 text-right tabular-nums text-ok">{Math.round((buffer / input.budget) * 100)}%</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-ok">{money(buffer, cur)}</td>
+                  <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-ok">{Math.round((buffer / input.budget) * 100)}%</td>
                 </tr>
               </tbody>
             </table>
@@ -182,7 +182,7 @@ export function Results({ done }: { done: Done }) {
 
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-xl font-semibold">Checklist</h3>
+          <h3 className="font-display text-xl font-bold">Checklist</h3>
           <p className="text-sm text-muted" aria-live="polite">{ticked.size} of {plan.checklist.items.length} done</p>
         </div>
         <div className="mt-4 grid gap-6 sm:grid-cols-2">
