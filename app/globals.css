@@ -45,7 +45,10 @@ body {
 [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; } /* programmatic focus targets */
 
 @media print {
+  /* The theme is light-on-dark; without this, text prints white on white paper. */
+  :root { --bg: #fff; --surface: #fff; --panel: #fff; --panel-strong: #f4f4f5; --line: #d4d4d8; --text: #111; --muted: #52525b; --accent-text: #5b21b6; --ok: #047857; --warn: #b45309; --bad: #b91c1c; }
   body { background: #fff; color: #000; }
+  .rounded-3xl { break-inside: avoid-page; }
   .no-print { display: none !important; }
 }
 

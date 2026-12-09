@@ -46,7 +46,7 @@ You get a plan that is practical, checked and ready to use: a "Checked: 7/7" bad
 | Schedule | Timeline with times, owners and notes |
 | Budget split | Category table with amounts and %, a CSS donut chart, and the remaining buffer |
 | Checklist | Grouped by weeks before / the week before / the day before / on the day, with tickable items |
-| Practical, checked, ready to use | "Checked" badge listing each check, a before/after issue report, Copy as Markdown, Print / save PDF |
+| Practical, checked, ready to use | "Checked" badge listing each check, a before/after issue report, Copy as Markdown, Download PDF (built in the browser, no library), Print |
 
 ## What makes it different
 

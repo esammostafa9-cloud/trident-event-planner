@@ -175,6 +175,16 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   > Rewrite the short chat prompts in PROMPTS.md as clear, structured, professional prompts. Keep each prompt's intent and scope exactly as asked; do not invent new requests. Then push the update to GitHub.
 - **Result:** Prompts #2 to #8 rewritten in a structured form; the file's introduction says so.
 
+### 10. Fix the PDF export
+- **Time (UTC+8):** 1:35 PM
+- **Goal:** Make "save as PDF" actually produce a PDF file.
+- **Prompt:**
+  > Debug and resolve the issue with the "Print / save PDF" button, which currently fails to trigger a PDF download when clicked.
+  > - Locate the button by its label and trace its `onClick` handler and the export/print implementation underneath.
+  > - Check for common failure points: unbound event listeners, null or unattached DOM refs, unhandled promise rejections in the PDF library, broken blob/anchor download triggers, or CSS issues (`pointer-events: none`, z-index overlays).
+  > - Make sure the fix cleanly exports/downloads the intended content with proper styling, and briefly explain what caused the issue.
+- **Result:** Cause: the button only called `window.print()`, which opens the print dialog and never downloads a file. Some browsers (in-app browsers, many phones) have no "Save as PDF" option there. And because the theme is light text on dark, the printed page came out as white text on white paper. Fix: a new **Download PDF** button builds a real A4 PDF in the browser with a ~90-line writer (`lib/pdf.ts`, no library): schedule, budget with buffer, checklist with tick boxes, what the Devil caught, page numbers. It downloads as `<event>-plan.pdf`. Print stays as a second button, and print styles now switch the colour tokens to dark-on-white. Unit tests check that the PDF's structure is valid, that long text breaks onto new pages, and that special characters are mapped correctly.
+
 ## Phase 4: Documentation
 
 ---
