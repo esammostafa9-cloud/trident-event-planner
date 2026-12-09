@@ -147,6 +147,13 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   > [Screenshot of the war room feed] Refine this using Impeccable.
 - **Result:** One shared `ThreadRow` component now draws both the hero preview and the live war room. A thread line links the agents' avatars, each row shows the time since the run started, risks are quoted with a coloured bar (red, amber or grey by severity), the hand-off shows Devil ↩ Workhorse, a fix shows the old and new value, and the Devil's sign-off gets an "Approved" chip. Checked live at desktop and phone widths.
 
+### 8. More UI polish
+- **Time (UTC+8):** 1:20 PM
+- **Goal:** Make the results honest at a glance and easier to scan.
+- **Prompt:**
+  > More UI tweaks.
+- **Result:** The results badge now reports fixed and still-open items ("Checked, with open risks" in amber rather than a green "0 issues fixed"). Open issues are listed first, labelled "Problem" and "Open: your call", with severity pills that match the war room. The schedule became a two-column timetable with the setup slot tagged "Before guests arrive". The checklist has a progress bar, and the Devil's revision-limit message gets an "Over to you" chip.
+
 ## Phase 4: Documentation
 
 ---

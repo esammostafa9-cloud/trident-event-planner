@@ -52,6 +52,11 @@ export function Results({ done }: { done: Done }) {
   const passed = checks.filter((c) => c.ok).length;
   const fixed = issues.filter((i) => i.status === "fixed").length;
   const open = issues.filter((i) => i.status === "open");
+  const allPass = passed === checks.length;
+  const clean = allPass && open.length === 0;
+  const verdict = [`${passed}/${checks.length} code checks passed`, fixed ? `${fixed} issue${fixed === 1 ? "" : "s"} fixed` : "", open.length ? `${open.length} left for you to decide` : ""].filter(Boolean).join(" · ");
+  const ordered = [...issues].sort((a, b) => (a.status === b.status ? 0 : a.status === "open" ? -1 : 1));
+  const SEV = { high: "border-bad/40 bg-bad/10 text-bad", medium: "border-warn/40 bg-warn/10 text-warn", low: "border-line bg-panel-strong text-muted" } as const;
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [copied, setCopied] = useState("");
 
@@ -71,9 +76,9 @@ export function Results({ done }: { done: Done }) {
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${passed === checks.length ? "border-ok/40 text-ok" : "border-warn/40 text-warn"}`}>
-              <span aria-hidden>{passed === checks.length ? "✓" : "!"}</span>
-              {passed === checks.length ? "Checked" : "Checked, with warnings"}: {passed}/{checks.length} code checks passed · {fixed} issue{fixed === 1 ? "" : "s"} fixed
+            <p className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${clean ? "border-ok/40 bg-ok/10 text-ok" : "border-warn/40 bg-warn/10 text-warn"}`}>
+              <span aria-hidden>{clean ? "✓" : "!"}</span>
+              {clean ? "Checked and ready" : allPass ? "Checked, with open risks" : "Checked, with warnings"}: {verdict}
             </p>
             <h2 id="plan-title" className="mt-3 font-display text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">Your {input.eventType.toLowerCase()} plan</h2>
             <p className="mt-1 text-sm text-muted">
@@ -107,36 +112,46 @@ export function Results({ done }: { done: Done }) {
           <p className="mt-2 text-sm text-muted">The Devil tried to break this plan and found nothing to send back.</p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {issues.map((i) => (
-              <li key={i.id} className="rounded-2xl border border-line p-4">
+            {ordered.map((i) => (
+              <li key={i.id} className={`rounded-2xl border p-4 ${i.status === "open" ? "border-warn/30" : "border-line"}`}>
                 <p className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className={`rounded px-1.5 py-0.5 font-bold text-bg ${i.severity === "high" ? "bg-bad" : i.severity === "medium" ? "bg-warn" : "bg-muted"}`}>{i.severity[0].toUpperCase() + i.severity.slice(1)}</span>
+                  <span className={`rounded-full border px-2 py-px font-semibold ${SEV[i.severity]}`}>{i.severity[0].toUpperCase() + i.severity.slice(1)} risk</span>
                   <span className="text-muted">Round {i.round} · {i.source === "code" ? "code check" : "AI review"} · {i.target}</span>
-                  <span className={`ml-auto font-semibold ${i.status === "fixed" ? "text-ok" : "text-warn"}`}>{i.status === "fixed" ? "✓ Fixed" : "Still open"}</span>
+                  <span className={`ml-auto font-semibold ${i.status === "fixed" ? "text-ok" : "text-warn"}`}>{i.status === "fixed" ? "✓ Fixed" : "Open: your call"}</span>
                 </p>
-                <p className="mt-2 text-sm [overflow-wrap:anywhere]"><span className="text-muted">Before: </span>{i.problem}</p>
-                {i.change && <p className="mt-1 text-sm [overflow-wrap:anywhere]"><span className="text-muted">Fix: </span>{i.change}</p>}
+                <p className="mt-2 text-sm [overflow-wrap:anywhere]"><span className="text-muted">{i.status === "fixed" ? "Before: " : "Problem: "}</span>{i.problem}</p>
+                {i.change && i.status === "fixed" && <p className="mt-1 text-sm [overflow-wrap:anywhere]"><span className="text-muted">Fix: </span>{i.change}</p>}
                 {i.after && <p className="mt-1 text-sm text-ok [overflow-wrap:anywhere]"><span className="text-muted">After: </span>{i.after}</p>}
                 {i.status === "open" && i.id.endsWith("per_guest") && <p className="mt-1 text-sm text-warn">Only you can fix this one: raise the budget or invite fewer guests.</p>}
               </li>
             ))}
           </ul>
         )}
-        {open.length > 0 && <p className="mt-3 text-xs text-muted">{open.length} item(s) left open for you to decide.</p>}
+        {open.length > 0 && <p className="mt-3 text-xs text-muted">{open.length === 1 ? "One item needs" : `${open.length} items need`} your decision: either only you can change it (budget, guest count) or the agents ran out of revision rounds.</p>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
           <h3 className="font-display text-xl font-bold">Schedule</h3>
-          <ol className="mt-4 space-y-0">
-            {plan.schedule.items.map((i, k) => (
-              <li key={k} className="relative border-l border-line pb-4 pl-5 last:pb-0">
-                <span aria-hidden className="absolute -left-[5px] top-1.5 size-2.5 rounded-full bg-accent" />
-                <p className="text-xs font-semibold tabular-nums text-accent-text">{i.start}–{i.end}</p>
-                <p className="font-medium [overflow-wrap:anywhere]">{i.title} <span className="text-sm font-normal text-muted">· {i.owner}</span></p>
-                {i.note && <p className="text-sm text-muted [overflow-wrap:anywhere]">{i.note}</p>}
-              </li>
-            ))}
+          <ol className="mt-4">
+            {plan.schedule.items.map((i, k) => {
+              const off = i.start < input.startTime && k === 0;
+              return (
+                <li key={k} className="grid grid-cols-[5.5rem_1fr] gap-x-4 border-t border-line py-2.5 first:border-t-0 first:pt-0">
+                  <p className="pt-0.5 text-xs font-semibold tabular-nums text-accent-text">
+                    {i.start}
+                    <span className="block font-normal text-muted">to {i.end}</span>
+                  </p>
+                  <div className="min-w-0">
+                    <p className="font-medium [overflow-wrap:anywhere]">
+                      {i.title}
+                      {off && <span className="ml-2 rounded-full border border-line px-2 py-px text-[0.68rem] font-normal text-muted">Before guests arrive</span>}
+                    </p>
+                    <p className="text-sm text-muted [overflow-wrap:anywhere]">{i.owner}{i.note && ` · ${i.note}`}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
 
@@ -184,6 +199,9 @@ export function Results({ done }: { done: Done }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-xl font-bold">Checklist</h3>
           <p className="text-sm text-muted" aria-live="polite">{ticked.size} of {plan.checklist.items.length} done</p>
+        </div>
+        <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-panel-strong">
+          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(ticked.size / plan.checklist.items.length) * 100}%` }} />
         </div>
         <div className="mt-4 grid gap-6 sm:grid-cols-2">
           {WHEN_ORDER.map((w) => {

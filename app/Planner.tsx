@@ -45,7 +45,7 @@ function describe(e: PlanEvent): Omit<FeedItem, "id" | "at"> | null {
     case "thinking":
       return { agent: e.agent, kind: "thinking", text: `${p.text}…` };
     case "message":
-      return { agent: e.agent, kind: p.sentBack ? "handoff" : p.verdict === "approve" ? "approved" : "message", text: String(p.text) };
+      return { agent: e.agent, kind: p.sentBack ? "handoff" : p.verdict === "approve" ? "approved" : p.verdict === "flagged" ? "flagged" : "message", text: String(p.text) };
     case "result": {
       const d = p.data as Record<string, unknown[]>;
       if (p.kind === "steps") return null;

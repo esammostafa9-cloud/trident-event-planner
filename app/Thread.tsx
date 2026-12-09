@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AGENTS } from "@/lib/agents/meta";
 
 // One row of the war room conversation, shared by the hero preview and the live war room.
-export type RowKind = "message" | "thinking" | "high" | "medium" | "low" | "handoff" | "fix" | "approved";
+export type RowKind = "message" | "thinking" | "high" | "medium" | "low" | "handoff" | "fix" | "approved" | "flagged";
 type AgentKey = keyof typeof AGENTS;
 
 const CHIP: Partial<Record<RowKind, [string, string]>> = {
@@ -12,6 +12,7 @@ const CHIP: Partial<Record<RowKind, [string, string]>> = {
   handoff: ["Sent back", "border-bad/40 bg-bad/10 text-bad"],
   fix: ["Fixed", "border-ok/40 bg-ok/10 text-ok"],
   approved: ["Approved", "border-ok/40 bg-ok/10 text-ok"],
+  flagged: ["Over to you", "border-warn/40 bg-warn/10 text-warn"],
 };
 const BODY: Partial<Record<RowKind, string>> = {
   high: "mt-1.5 rounded-r-lg border-l-2 border-bad bg-bad/[0.07] px-3 py-2",
