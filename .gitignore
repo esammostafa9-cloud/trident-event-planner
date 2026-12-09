@@ -31,3 +31,5 @@ MASTER-PROMPT.md
 next-env.d.ts
 *.pem
 .claude/
+
+.vercel

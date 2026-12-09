@@ -1,6 +1,6 @@
-# <Project name>: <one-line pitch>
+# Trident: three AI agents plan your event, and you watch them argue until the plan is right
 
-**Live demo:** <url>  ·  Built solo for **PromptWars x Syntax Squad** on Hack2skill
+**Live demo:** https://trident-planner.vercel.app  ·  Built solo for **PromptWars x Syntax Squad** on Hack2skill
 
 ## Problem
 
