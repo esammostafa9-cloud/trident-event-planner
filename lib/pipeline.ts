@@ -109,12 +109,14 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
     say("devil", "thinking", { text: `Round ${round}: ${checks.length} code checks, ${failed.length} failed. Now reviewing for practical risks` });
     const critique = await brain.critique(input, current, failed, round);
 
-    const found: Issue[] = [
-      ...failed.map((c): Issue => ({ id: `r${round}-${c.id}`, round, source: "code", severity: c.severity, target: c.target, problem: `${c.label}: no. ${c.detail}` })),
-      ...critique.issues.map((i, k): Issue => ({ id: `r${round}-review-${k}`, round, source: "review", ...i })),
-    ];
+    // A check still failing from an earlier round is the same issue, not a new one.
+    const codeIssues = failed.map(
+      (c): Issue =>
+        issues.find((i) => i.source === "code" && i.id.endsWith(c.id)) ?? { id: `r${round}-${c.id}`, round, source: "code", severity: c.severity, target: c.target, problem: `${c.label}: no. ${c.detail}` },
+    );
+    const found = [...codeIssues, ...critique.issues.map((i, k): Issue => ({ id: `r${round}-review-${k}`, round, source: "review", ...i }))];
     for (const i of found) say("devil", "issue", i);
-    issues.push(...found);
+    issues.push(...found.filter((i) => !issues.includes(i)));
 
     // per_guest can only be fixed by the user (more money or fewer guests), so it never blocks.
     const blocking = found.filter((i) => i.severity !== "low" && !i.id.endsWith("per_guest"));
