@@ -8,6 +8,8 @@
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6) ![Groq](https://img.shields.io/badge/AI-Groq-7c3aed) ![Tests](https://img.shields.io/badge/tests-node%3Atest-34d399) ![PromptWars](https://img.shields.io/badge/PromptWars-x%20Syntax%20Squad-6d28d9)
 
+<a href="https://promptwars-2026-seven.vercel.app"><img src="docs/hero.jpg" alt="Trident home page: three AI agents that check each other's work, with a live war room preview" width="900"></a>
+
 </div>
 
 ## The problem
@@ -37,14 +39,12 @@ You get a plan that is practical, checked and ready to use, with a report of eve
 
 <table>
   <tr>
-    <td width="33%"><a href="docs/hero.jpg"><img src="docs/hero.jpg" alt="Home page with the war room preview"></a></td>
-    <td width="33%"><a href="docs/war-room.jpg"><img src="docs/war-room.jpg" alt="Live war room: the Devil sends work back and the Workhorse fixes it"></a></td>
-    <td width="33%"><a href="docs/devil-caught.jpg"><img src="docs/devil-caught.jpg" alt="What the Devil caught: each issue with before, fix and after"></a></td>
+    <td width="50%"><a href="docs/war-room.jpg"><img src="docs/war-room.jpg" alt="Live war room: the Devil sends work back and the Workhorse fixes it"></a></td>
+    <td width="50%"><a href="docs/devil-caught.jpg"><img src="docs/devil-caught.jpg" alt="What the Devil caught: each issue with before, fix and after"></a></td>
   </tr>
   <tr>
-    <td align="center"><sub>Home page</sub></td>
-    <td align="center"><sub>Live war room</sub></td>
-    <td align="center"><sub>What the Devil caught</sub></td>
+    <td align="center"><sub>Live war room: the Devil sends work back, the Workhorse fixes it</sub></td>
+    <td align="center"><sub>What the Devil caught: before, fix and after</sub></td>
   </tr>
 </table>
 
