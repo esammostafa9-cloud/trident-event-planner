@@ -48,7 +48,7 @@ OUTPUT JSON:
 
 RULES:
 - 4 to 9 lines. Amounts are whole numbers in the user's currency.
-- The lines must add up to AT MOST 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line.
+- The lines must add up to between 80% and 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line. Use the money: an unspent budget is not a plan.
 - Spend in proportion to this event: food and venue usually dominate; a workshop needs equipment and materials; a fest needs stage, sound and security.
 - Use prices that are realistic for the currency's country and the guest count. If money is tight, say in the notes how to save (potluck, free venue, DIY decorations).
 - "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").`;

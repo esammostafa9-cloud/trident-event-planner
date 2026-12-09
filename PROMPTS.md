@@ -117,6 +117,13 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 
 ## Phase 2: Building the core
 
+### 4. Test with the real AI
+- **Time (UTC+8):** 12:24 PM
+- **Goal:** Switch from demo mode to the real Groq agents once the API key was in place.
+- **Prompt:**
+  > Key added. [Then:] Done, complete the work.
+- **Result:** Three realistic test events through the real agents exposed four problems, each fixed and re-tested: the free tier's 8K tokens/minute per model (fixed by spreading the agents over three models with failover on 429), the budget agent adding a forbidden "contingency" line (stripped in code), the reviewer restating code-check failures (filtered) and raising new nitpicks every round (after round 1 only new high-severity risks count), and a failed fix silently dropped (now carried into the next round). Revision rounds raised from 1 to the allowed 2.
+
 ## Phase 3: Polish and deploy
 
 ## Phase 4: Documentation
@@ -125,11 +132,11 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 
 ## Prompts inside the product
 
-Trident sends these system prompts to Groq (`openai/gpt-oss-120b`, JSON mode, `reasoning_effort: low`) at runtime. The source of truth is [`lib/agents/prompts.ts`](lib/agents/prompts.ts). Every reply is validated with zod; if validation fails, the error is sent back to the model for one retry. If the AI fails or no key is set, a clearly labelled demo mode takes over. The Devil's arithmetic and timing checks are plain code ([`lib/checks.ts`](lib/checks.ts)), not prompts, so "checked" is verifiable.
+Trident sends these system prompts to Groq at runtime, in JSON mode. Model routing: Mastermind and Devil's Advocate use `openai/gpt-oss-120b`; the Workhorse uses `openai/gpt-oss-20b` (schedule, budget) and `qwen/qwen3.8-27b` (checklist). Each model has its own free-tier rate limit, and a rate-limited call fails over to another model. The source of truth is [`lib/agents/prompts.ts`](lib/agents/prompts.ts). Every reply is validated with zod; if validation fails, the error is sent back to the model for one retry. If the AI fails or no key is set, a clearly labelled demo mode takes over. The Devil's arithmetic and timing checks are plain code ([`lib/checks.ts`](lib/checks.ts)), not prompts, so "checked" is verifiable.
 
 ### Mastermind: splits the job into three steps and assigns them
 - **Used for:** splits the job into three steps and assigns them
-- **Model:** `openai/gpt-oss-120b` on Groq
+- **Model:** see the routing note above
 - **Prompt:**
 
 ```
@@ -161,7 +168,7 @@ RULES:
 
 ### Workhorse: the event-day schedule
 - **Used for:** the event-day schedule
-- **Model:** `openai/gpt-oss-120b` on Groq
+- **Model:** see the routing note above
 - **Prompt:**
 
 ```
@@ -180,14 +187,14 @@ RULES:
 - The event runs from the given start time for the given number of hours. Setup may start up to 2 hours before; pack-down may end up to 1 hour after. Nothing outside that window.
 - Include setup, guest arrival, the core activities for this event type, food if relevant, a 10-15 minute buffer, closing and pack-down.
 - Titles must be unique; the checklist will reference them.
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").
 ```
 
 - **Why it is written this way:** Gives explicit time rules (a window with setup and pack-down, no overlaps, unique titles) that match the code checks, so a first draft can pass them. Its 'changes' field lists one fix per issue, which the UI shows as before/after.
 
 ### Workhorse: the budget split
 - **Used for:** the budget split
-- **Model:** `openai/gpt-oss-120b` on Groq
+- **Model:** see the routing note above
 - **Prompt:**
 
 ```
@@ -203,17 +210,17 @@ OUTPUT JSON:
 
 RULES:
 - 4 to 9 lines. Amounts are whole numbers in the user's currency.
-- The lines must add up to AT MOST 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line.
+- The lines must add up to between 80% and 95% of the total budget: the rest is kept as a buffer, so do NOT add a "buffer" or "contingency" line. Use the money: an unspent budget is not a plan.
 - Spend in proportion to this event: food and venue usually dominate; a workshop needs equipment and materials; a fest needs stage, sound and security.
 - Use prices that are realistic for the currency's country and the guest count. If money is tight, say in the notes how to save (potluck, free venue, DIY decorations).
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").
 ```
 
 - **Why it is written this way:** Caps spend at 95% so a 5% buffer is built in, and bans a 'buffer' line so code can work out the buffer itself. It asks for local prices for the currency, so the numbers are specific.
 
 ### Workhorse: the preparation checklist
 - **Used for:** the preparation checklist
-- **Model:** `openai/gpt-oss-120b` on Groq
+- **Model:** see the routing note above
 - **Prompt:**
 
 ```
@@ -228,17 +235,17 @@ OUTPUT JSON:
 {"items": [{"task": "a concrete action starting with a verb", "when": "weeks_before|week_before|day_before|on_the_day", "owner": "role", "forItem": "exact schedule title this prepares, or empty"}], "changes": []}
 
 RULES:
-- 10 to 25 items. Each schedule item (except breaks and buffers) needs at least one task whose "forItem" is its exact title.
+- 10 to 25 items. Each schedule item (except breaks and buffers) needs at least one task whose "forItem" is copied EXACTLY from "scheduleTitles". Go through scheduleTitles one by one and make sure each has a task.
 - Respect the days left until the event: if fewer than 14 days remain, do not use "weeks_before"; use "week_before" or later.
 - Include vendor bookings with lead times, confirmations, guest communication, and on-the-day essentials.
-- "changes": leave empty on a first draft. When revising, one short entry per issue you were given, in the same order, saying exactly what you changed.
+- "changes": leave empty on a first draft. When revising, EXACTLY one short entry per issue in "issuesToFix", in the same order, saying what you changed with the new numbers or times (e.g. "Lunch now 13:00-14:00, two serving lines").
 ```
 
 - **Why it is written this way:** Every schedule slot must have a prep task linked by its exact title (checked by code). The time buckets must fit the days left before the event.
 
 ### Devil's Advocate: risk review
 - **Used for:** risk review
-- **Model:** `openai/gpt-oss-120b` on Groq
+- **Model:** see the routing note above
 - **Prompt:**
 
 ```
@@ -254,6 +261,7 @@ ROLE: Devil's Advocate. You check the Workhorse's plan for mistakes and practica
 - missing buffer time, unrealistic durations (e.g. feeding 300 people in 15 minutes)
 - vendor lead times that do not fit the days left
 - prices that are unrealistic for the currency's country
+Money left unallocated is the deliberate buffer (at least 5%): never flag it as a problem.
 
 OUTPUT JSON:
 {"verdict": "approve|revise", "issues": [{"severity": "high|medium|low", "target": "schedule|budget|checklist", "problem": "specific, quoting the plan", "fix": "the concrete change to make"}]}
@@ -261,6 +269,7 @@ OUTPUT JSON:
 RULES:
 - At most 4 issues, most important first. Each one specific to THIS plan; no generic advice.
 - "high" = the event could fail or overspend; "medium" = a real risk worth fixing; "low" = nice to have.
+- From round 2 on, "issuesAlreadyRaised" lists what you raised before. Check those were fixed and do NOT raise them again. Raise a new issue only if it is high severity: the event could fail or overspend.
 - verdict "approve" only if there are no high or medium issues. An empty issues list with "approve" is fine when the plan is solid.
 ```
 
