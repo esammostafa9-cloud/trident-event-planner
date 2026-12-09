@@ -101,6 +101,7 @@ lib/
   llm.ts              Groq client: JSON mode, zod validation, retry, model failover
   demo.ts             Labelled demo mode when no key is set or the AI is down
   schema.ts           zod schemas for input and every agent reply
+  pdf.ts              Tiny PDF writer for the Download PDF button (+ pdf.test.ts)
 ```
 
 ## Run locally
@@ -111,7 +112,7 @@ cd trident-event-planner
 npm install
 cp .env.example .env.local       # add your GROQ_API_KEY (free at console.groq.com)
 npm run dev                      # http://localhost:3000
-node --test lib/checks.test.ts   # tests for the Devil's code checks
+node --test lib/*.test.ts        # tests for the Devil's code checks and the PDF writer
 ```
 
 Without a key the app runs in demo mode.
