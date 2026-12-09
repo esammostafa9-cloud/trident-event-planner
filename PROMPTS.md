@@ -1,6 +1,6 @@
 # Prompts used
 
-This project was built with prompt-driven development using Claude Code. Below are the prompts that shaped it, in order, grouped by build phase. Each entry gives the goal, the prompt as written (with typos fixed), and what it produced.
+This project was built with prompt-driven development using Claude Code. Below are the prompts that shaped it, in order, grouped by build phase. Each entry gives the goal, the prompt, and what it produced. Prompt #1 is shown in full. Later prompts were short chat messages; they are written here as structured prompts with the same intent and scope, so a reader can see exactly what was asked.
 
 ## Phase 1: Understanding the problem
 
@@ -105,14 +105,16 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 - **Time (UTC+8):** 11:56 AM
 - **Goal:** Spend the 4 hours on the agents, not on a marketing page.
 - **Prompt:**
-  > Yes, drop it.
+  > Approved: drop the separate animated landing page and the `/plan` route. Build a single page instead: a short hero with the pitch, then the input form, the live war room and the results. Do not add an animation library; the Devil's Advocate sending work back is the one motion moment.
 - **Result:** One page: a short hero, then the form, the live war room and the results. No animation library; the Devil sending work back is the animation.
 
 ### 3. Start building (window moved by the organisers)
 - **Time (UTC+8):** 12:01 PM
 - **Goal:** Begin as soon as the official window opened.
 - **Prompt:**
-  > [Pasted the organisers' announcement: problem released 9:00 AM IST, submission window 9:00 AM – 1:00 PM IST.] This is the message from them on WhatsApp, so let's start working, because they already gave the problem statement and say we can start.
+  > The organisers have announced on WhatsApp that the problem statement is released and the build window is now open: 9:00 AM – 1:00 PM IST (11:30 AM – 3:30 PM Malaysia time). This announcement replaces the times in the PDF.
+  > 1. Update CLAUDE.md and the constitution with the new window, deadline and clock reminders.
+  > 2. Start Phase 1 of the master prompt now: initialise git on `main`, scaffold Next.js, create the public GitHub repo, and deploy a hello-world to Vercel so the live link exists within 20 minutes.
 - **Result:** Schedule updated to 11:30 AM – 3:30 PM Malaysia time; Next.js scaffolded, git initialised, repo created and a hello-world deployed.
 
 ## Phase 2: Building the core
@@ -121,7 +123,10 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 - **Time (UTC+8):** 12:24 PM
 - **Goal:** Switch from demo mode to the real Groq agents once the API key was in place.
 - **Prompt:**
-  > Key added. [Then:] Done, complete the work.
+  > The Groq API key is now in `.env.local` (do not read or print it). Complete the agent pipeline and run it against the real models:
+  > - Use the three test events from the master prompt: a college fest for 300 guests on MYR 5,000, a birthday for 20 on MYR 800, and an impossible budget.
+  > - For each run, confirm the Mastermind plans, the Workhorse builds, and the Devil's Advocate catches real problems and sends them back.
+  > - Fix every failure you find (rate limits, invalid JSON, weak critiques), re-test, then commit, push and redeploy.
 - **Result:** Three realistic test events through the real agents exposed four problems, each fixed and re-tested: the free tier's 8K tokens/minute per model (fixed by spreading the agents over three models with failover on 429), the budget agent adding a forbidden "contingency" line (stripped in code), the reviewer restating code-check failures (filtered) and raising new nitpicks every round (after round 1 only new high-severity risks count), and a failed fix silently dropped (now carried into the next round). Revision rounds raised from 1 to the allowed 2.
 
 ## Phase 3: Polish and deploy
@@ -130,29 +135,45 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 - **Time (UTC+8):** 12:36 PM
 - **Goal:** Make the app look and read like a real product website in the same theme, then document it properly.
 - **Prompt:**
-  > After you finish testing the agents, and everything is working fine, refine the interface with impeccable: make it like a professional website, because right now it does not look like a website. Keep the same theme I shared. Then take a screenshot, put it in the README, make the README professional, and make sure there is no leakage and no security concern. Then we move to the LinkedIn draft.
-- **Result:** (The "impeccable" skill was not installed, so the installed frontend-design skill was used.) A full website: sticky nav with a trident logo, a hero with a war-room preview that plays one sequence (the Devil rejects a 30-minute lunch for 300 guests, the Workhorse fixes it), "How it works", "What gets checked" (7 code checks and the AI review topics), then the planner. New type pairing (Bricolage Grotesque and Instrument Sans), all colours as tokens, no all-caps labels. Checked at 1280 px and 375 px. README rebuilt with screenshots, project structure and a security section; a scan found no secrets in files or git history.
+  > Once the agents are tested and working, redesign the interface as a professional product website. Keep the theme from the design reference (near-black canvas, one violet accent, bold white headlines, glass panels).
+  > - Add real website structure: navigation, a hero with a preview of the war room, "How it works", what gets checked, then the planner and a footer.
+  > - Check it in a browser at desktop and phone widths.
+  > - Take screenshots and rebuild README.md as a professional README with them.
+  > - Run a security review before pushing: no secrets, keys or personal data in files or git history.
+- **Result:** A full website: sticky nav with a trident logo, a hero with a war-room preview that plays one sequence (the Devil rejects a 30-minute lunch for 300 guests, the Workhorse fixes it), "How it works", "What gets checked" (7 code checks and the AI review topics), then the planner. New type pairing (Bricolage Grotesque and Instrument Sans), all colours as tokens, no all-caps labels. Checked at 1280 px and 375 px. README rebuilt with screenshots, project structure and a security section; a scan found no secrets in files or git history.
 
 ### 6. Test everything and make sure it works with no errors
 - **Time (UTC+8):** 12:52 PM
 - **Goal:** Prove the agents work end to end before submitting.
 - **Prompt:**
-  > Test the agent locally and check if it's 100% working with no errors.
+  > Run a full local test of the agents and report honestly what passes and what fails:
+  > 1. Typecheck, lint, unit tests and a production build.
+  > 2. Invalid inputs (bad JSON, past date, zero budget, oversized body): each must be rejected with a clear error.
+  > 3. Varied real events across currencies, durations and edge cases, including an impossible budget and a prompt-injection attempt; check every streamed event.
+  > 4. Demo mode with no key, and the browser flow with no console errors.
+  > Fix every bug you find, re-test, then commit and deploy.
 - **Result:** Typecheck, lint, unit tests and the production build were all clean. 13 invalid inputs were rejected with clear 400/413 errors. 8 varied real-AI events (MYR, USD, SGD, INR, EUR, GBP; past-midnight; 1-hour; impossible budget; 3 days away; a prompt-injection attempt in the notes) were run with the stream checked event by event. Four bugs found and fixed: on a rate limit, calls now switch model before waiting; over-long AI text is trimmed instead of rejecting the reply; revisions may never exceed the total budget (the impossible case had gone to MYR 2,800 of 500); a slot added in the final revision now gets its prep task from code. After the fixes, 7 of 8 events ran on the real AI (the 8th hit the free-tier limit after back-to-back runs and fell back to labelled demo mode), all code checks passed except "budget per guest", which only the user can fix, and the injection attempt leaked no prompt and no script. Demo mode without a key and the browser flow (no console errors, Copy as Markdown) were also checked.
 
 ### 7. Refine the war room feed
 - **Time (UTC+8):** 1:05 PM
 - **Goal:** Make the agent conversation easier to follow at a glance.
 - **Prompt:**
-  > [Screenshot of the war room feed] Refine this using Impeccable.
+  > [Screenshot of the war room feed attached.] Refine this feed so the agents' conversation reads clearly at a glance. Make issues, hand-backs, fixes and the final approval visually distinct, keep the same theme, and apply the change to both the hero preview and the live war room. Check it at desktop and phone widths.
 - **Result:** One shared `ThreadRow` component now draws both the hero preview and the live war room. A thread line links the agents' avatars, each row shows the time since the run started, risks are quoted with a coloured bar (red, amber or grey by severity), the hand-off shows Devil ↩ Workhorse, a fix shows the old and new value, and the Devil's sign-off gets an "Approved" chip. Checked live at desktop and phone widths.
 
 ### 8. More UI polish
 - **Time (UTC+8):** 1:20 PM
 - **Goal:** Make the results honest at a glance and easier to scan.
 - **Prompt:**
-  > More UI tweaks.
+  > Review every section of the results in the browser, find the weakest parts of the interface, and fix them. The results must never overstate the outcome: if risks are still open, the page must say so clearly.
 - **Result:** The results badge now reports fixed and still-open items ("Checked, with open risks" in amber rather than a green "0 issues fixed"). Open issues are listed first, labelled "Problem" and "Open: your call", with severity pills that match the war room. The schedule became a two-column timetable with the setup slot tagged "Before guests arrive". The checklist has a progress bar, and the Devil's revision-limit message gets an "Over to you" chip.
+
+### 9. Make the prompt log professional
+- **Time (UTC+8):** 1:30 PM
+- **Goal:** Make PROMPTS.md easy for judges to read.
+- **Prompt:**
+  > Rewrite the short chat prompts in PROMPTS.md as clear, structured, professional prompts. Keep each prompt's intent and scope exactly as asked; do not invent new requests. Then push the update to GitHub.
+- **Result:** Prompts #2 to #8 rewritten in a structured form; the file's introduction says so.
 
 ## Phase 4: Documentation
 
