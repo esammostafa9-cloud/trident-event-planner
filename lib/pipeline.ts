@@ -75,12 +75,14 @@ export async function plan(input: PlanInput, emit: Emit) {
     try {
       return await run(input, emit, aiBrain, "ai");
     } catch (e) {
+      if (e instanceof Error && e.message === "client disconnected") throw e;
+      console.error("[plan] AI run failed, using demo mode:", e instanceof Error ? e.message : e);
       emit({
         agent: "system",
         type: "message",
         payload: {
           reset: true,
-          text: `The AI service did not answer (${e instanceof Error ? e.message : "error"}). Switched to demo mode so you still get a checked plan.`,
+          text: "The AI service is busy or did not answer, so a built-in planner took over. You still get a checked plan.",
         },
       });
     }

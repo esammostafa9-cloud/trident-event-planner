@@ -83,7 +83,7 @@ flowchart LR
 - **Stack:** Next.js 16 (App Router, TypeScript), Tailwind CSS 4, zod, deployed on Vercel. No UI kit, chart or PDF library: the donut is a CSS `conic-gradient`, the PDF is the browser's print dialog.
 - **AI model:** Groq, through its OpenAI-compatible API with JSON mode. Mastermind and Devil's Advocate use `openai/gpt-oss-120b`; the Workhorse uses `openai/gpt-oss-20b` (schedule, budget) and `qwen/qwen3.8-27b` (checklist). Each model has its own free-tier rate limit, so spreading the agents keeps a run at about 20–30 seconds.
 - **Streaming:** `POST /api/plan` streams NDJSON events (`thinking`, `message`, `result`, `issue`, `fix`, `done`) that the UI renders as they arrive.
-- **Reliability:** every agent reply is validated with zod and retried once with the validation error; a rate limit waits briefly or moves to another model; a failed fix keeps the previous draft and is carried into the next round; with no key, a labelled demo mode runs.
+- **Reliability:** every agent reply is validated with zod and retried once with the validation error; a rate limit moves the call to another model, then waits; a failed fix keeps the previous draft and is carried into the next round; with no key, a labelled demo mode runs.
 - **Security:** the API key lives only in server environment variables, is never sent to the browser or logged, and all input is validated and length-limited on the server.
 
 ### Project structure
@@ -129,7 +129,10 @@ Without a key the app runs in demo mode.
 - The Groq API key is read only on the server (`lib/llm.ts`), never sent to the browser, never logged, and never committed. `.env*` files are git-ignored; [`.env.example`](.env.example) holds placeholders only.
 - Every request is size-limited (4 KB) and validated with zod on the server: text lengths, number ranges, and dates in the past are rejected with a clear message.
 - Every AI reply is parsed as JSON and validated against a schema before it is used or shown; nothing from the model is rendered as HTML.
-- Known limit: there is no per-user rate limit. Heavy use can exhaust the free AI quota, in which case the app fails over between models and finally to the labelled demo mode instead of breaking.
+- The user's text fields are passed to the agents as data, and every system prompt tells the model to ignore instructions inside them (tested with an injection attempt in the notes: no prompt or script leaked).
+- `/api/plan` allows 5 plans a minute per IP and stops the agents if the user closes the page, so the AI quota is not spent on nobody. User-facing errors are generic; details go to the server log only.
+- Security headers: `frame-ancestors 'none'` and `X-Frame-Options: DENY` (no clickjacking), `nosniff`, a strict referrer policy and a permissions policy. HTTPS with HSTS comes from Vercel.
+- Known limits: the rate limit is in memory per server instance, so it slows abuse rather than stopping it everywhere; the CSP has no `script-src` yet (Next.js inline scripts would need nonces). If the free AI quota runs out, the app fails over between models and finally to the labelled demo mode instead of breaking.
 
 ## How it was built
 

@@ -132,14 +132,21 @@ export default function Planner() {
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buf = "";
+      let ended = false;
       for (;;) {
         const { value, done: end } = await reader.read();
         if (end) break;
         buf += value;
         const lines = buf.split("\n");
         buf = lines.pop() ?? "";
-        for (const l of lines) if (l.trim()) apply(JSON.parse(l));
+        for (const l of lines) {
+          if (!l.trim()) continue;
+          const e = JSON.parse(l) as PlanEvent;
+          if (e.type === "done" || e.type === "error") ended = true;
+          apply(e);
+        }
       }
+      if (!ended) throw new Error("The connection dropped before the plan was finished. Please try again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
