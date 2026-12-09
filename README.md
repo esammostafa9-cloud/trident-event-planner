@@ -1,8 +1,24 @@
-# Trident: three AI agents plan your event, and you watch them argue until the plan is right
+<div align="center">
 
-**Live demo:** https://promptwars-2026-seven.vercel.app  ·  Built solo for **PromptWars x Syntax Squad** on Hack2skill
+# Trident
 
-![The Trident war room: Devil's Advocate raises issues, sends work back, and Workhorse fixes it](docs/war-room.jpg)
+**Plan your event with three AI agents that check each other's work.**
+
+[Live demo](https://promptwars-2026-seven.vercel.app) · [Prompts used](PROMPTS.md) · [How it works](#how-it-works)
+
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6) ![Groq](https://img.shields.io/badge/AI-Groq-7c3aed) ![Built for PromptWars](https://img.shields.io/badge/PromptWars-x%20Syntax%20Squad-6d28d9)
+
+![Trident home page: three AI agents that check each other's work](docs/hero.jpg)
+
+</div>
+
+Built solo for **PromptWars x Syntax Squad** on Hack2skill.
+
+## Contents
+
+- [Problem](#problem) · [Solution](#solution) · [How it meets the challenge](#how-it-meets-the-challenge)
+- [What makes it different](#what-makes-it-different) · [Screenshots](#screenshots) · [How it works](#how-it-works)
+- [Run locally](#run-locally) · [Security](#security) · [How it was built](#how-it-was-built) · [Key prompts](#key-prompts)
 
 ## Problem
 
@@ -39,6 +55,16 @@ You get a plan that is practical, checked and ready to use: a "Checked: 7/7" bad
 - **It is honest.** If something cannot be fixed by replanning (for example MYR 500 for 200 wedding guests), Trident says so and tells you only more budget or fewer guests can fix it, instead of pretending.
 - **It never breaks.** If the AI is unavailable or rate-limited, calls fail over across three models and keep the work already done; as a last resort a clearly labelled demo mode still produces a checked plan.
 
+## Screenshots
+
+**The war room, live.** The Devil's Advocate flags a rain risk and a missing power supply, sends the work back, and the Workhorse fixes it.
+
+![War room with issues, a "Sent back" message and fixes](docs/war-room.jpg)
+
+**What the Devil caught.** Every issue with its round, its source (code check or AI review), and its before, fix and after. Here a fix moved the tent setup outside the event window, a code check caught it in round 2, and it was fixed.
+
+![What the Devil caught: issues with before, fix and after](docs/devil-caught.jpg)
+
 ## How it works
 
 ```mermaid
@@ -54,11 +80,28 @@ flowchart LR
   D -->|no| P[Checked plan + What the Devil caught]
 ```
 
-- **Stack:** Next.js 16 (App Router, TypeScript), Tailwind CSS 4, zod. No UI kit, chart or PDF library: the donut is a CSS `conic-gradient`, the PDF is the browser's print dialog.
+- **Stack:** Next.js 16 (App Router, TypeScript), Tailwind CSS 4, zod, deployed on Vercel. No UI kit, chart or PDF library: the donut is a CSS `conic-gradient`, the PDF is the browser's print dialog.
 - **AI model:** Groq, through its OpenAI-compatible API with JSON mode. Mastermind and Devil's Advocate use `openai/gpt-oss-120b`; the Workhorse uses `openai/gpt-oss-20b` (schedule, budget) and `qwen/qwen3.8-27b` (checklist). Each model has its own free-tier rate limit, so spreading the agents keeps a run at about 20–30 seconds.
 - **Streaming:** `POST /api/plan` streams NDJSON events (`thinking`, `message`, `result`, `issue`, `fix`, `done`) that the UI renders as they arrive.
 - **Reliability:** every agent reply is validated with zod and retried once with the validation error; a rate limit waits briefly or moves to another model; a failed fix keeps the previous draft and is carried into the next round; with no key, a labelled demo mode runs.
 - **Security:** the API key lives only in server environment variables, is never sent to the browser or logged, and all input is validated and length-limited on the server.
+
+### Project structure
+
+```
+app/
+  page.tsx            Website: nav, hero with war-room preview, how it works, checks, planner
+  Planner.tsx         Form, live war room (reads the NDJSON stream)
+  Results.tsx         Checked badge, Devil's report, schedule, budget donut, checklist, export
+  api/plan/route.ts   POST endpoint: validates input, streams agent events
+lib/
+  pipeline.ts         The agent loop: Mastermind -> Workhorse -> Devil, up to 2 revision rounds
+  agents/prompts.ts   The five system prompts
+  checks.ts           The 7 deterministic code checks (+ checks.test.ts)
+  llm.ts              Groq client: JSON mode, zod validation, retry, model failover
+  demo.ts             Labelled demo mode when no key is set or the AI is down
+  schema.ts           zod schemas for input and every agent reply
+```
 
 ## Run locally
 
@@ -80,14 +123,22 @@ Without a key the app runs in demo mode.
 | `GROQ_WORKER_MODEL` | no | `openai/gpt-oss-20b` (Workhorse: schedule, budget) |
 | `GROQ_CHECKLIST_MODEL` | no | `qwen/qwen3.8-27b` (Workhorse: checklist) |
 
+## Security
+
+- The Groq API key is read only on the server (`lib/llm.ts`), never sent to the browser, never logged, and never committed. `.env*` files are git-ignored; [`.env.example`](.env.example) holds placeholders only.
+- Every request is size-limited (4 KB) and validated with zod on the server: text lengths, number ranges, and dates in the past are rejected with a clear message.
+- Every AI reply is parsed as JSON and validated against a schema before it is used or shown; nothing from the model is rendered as HTML.
+- Known limit: there is no per-user rate limit. Heavy use can exhaust the free AI quota, in which case the app fails over between models and finally to the labelled demo mode instead of breaking.
+
 ## How it was built
 
 Built in one 4-hour session with **Claude Code** as the pair programmer, prompt by prompt (all logged in [PROMPTS.md](PROMPTS.md)):
 
-1. A master prompt set the rules, the rubric, the product and the architecture. A planning pass then cut what the rubric did not reward (a separate landing page, an animation library).
+1. A master prompt set the rules, the rubric, the product and the architecture. A planning pass cut what did not earn points (an animation library, a chart library).
 2. Scaffold, repo and a hello-world deployed on Vercel first, so the live link always worked.
 3. Agent pipeline next, tested end to end in demo mode, then the streaming UI.
 4. Real-AI testing with three realistic events: a 300-guest fest on MYR 5,000, a 20-guest birthday on MYR 800, and an impossible 200-guest wedding on MYR 500. The tests found a free-tier rate limit, a model adding a forbidden "contingency" line, and a reviewer that never stopped nitpicking. Each was fixed: three models with failover, stripping contingency lines, and a rule that after round 1 the Devil only raises new high-severity risks.
+5. A design pass turned the single page into a full website in the same dark, violet theme: a sticky nav, a hero with a preview of the war room that plays the Devil sending work back, "How it works" and "What gets checked" sections, then the planner.
 
 ## Key prompts
 

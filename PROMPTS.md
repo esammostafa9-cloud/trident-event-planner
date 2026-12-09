@@ -126,6 +126,13 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
 
 ## Phase 3: Polish and deploy
 
+### 5. Turn it into a professional website
+- **Time (UTC+8):** 12:36 PM
+- **Goal:** Make the app look and read like a real product website in the same theme, then document it properly.
+- **Prompt:**
+  > After you finish testing the agents, and everything is working fine, refine the interface with impeccable: make it like a professional website, because right now it does not look like a website. Keep the same theme I shared. Then take a screenshot, put it in the README, make the README professional, and make sure there is no leakage and no security concern. Then we move to the LinkedIn draft.
+- **Result:** (The "impeccable" skill was not installed, so the installed frontend-design skill was used.) A full website: sticky nav with a trident logo, a hero with a war-room preview that plays one sequence (the Devil rejects a 30-minute lunch for 300 guests, the Workhorse fixes it), "How it works", "What gets checked" (7 code checks and the AI review topics), then the planner. New type pairing (Bricolage Grotesque and Instrument Sans), all colours as tokens, no all-caps labels. Checked at 1280 px and 375 px. README rebuilt with screenshots, project structure and a security section; a scan found no secrets in files or git history.
+
 ## Phase 4: Documentation
 
 ---
