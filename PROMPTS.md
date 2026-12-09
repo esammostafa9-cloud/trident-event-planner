@@ -258,6 +258,21 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   - **Regression found:** live runs took 77–93 s (the function limit is 120 s), because today's heavy testing had put two Groq models on long cooldowns and every call retried them first.
   - **Fixes:** a model refused with a long wait is now skipped until it recovers, and no new revision round starts after 70 s, so a run always finishes. When every model is saturated, the run still falls back to the labelled demo mode, as designed.
 
+### 15. Final pre-submission security audit
+- **Time (UTC+8):** 2:20 PM
+- **Goal:** Prove the public repository holds no secrets and has GitHub's security features on, before submitting.
+- **Prompt:**
+  > Run a final security audit of the public repository:
+  > 1. **Fresh-clone secret scan:** clone a fresh copy into a temporary folder and run `gitleaks` (and any other available scanners) over the full commit history.
+  > 2. **Code and dependency audit:** run `npm audit` and static security checks for exposed secrets, unsafe endpoints or misconfigurations.
+  > 3. **GitHub security settings:** verify and enable secret scanning, push protection, CodeQL, Dependabot alerts and branch protection.
+  > Confirm once the fresh clone passes every scan with zero leaks. Also report the results of the live Vercel production test.
+- **Result:**
+  - **Secrets:** `gitleaks` found no leaks in any of the 21 commits or in the working tree. An extra pattern sweep of every diff found nothing, `.env.example` is the only env file ever committed, and commits use the GitHub no-reply email.
+  - **Code and dependencies:** `npm audit` found 0 vulnerabilities, and all 350 packages have verified registry signatures. There are no `dangerouslySetInnerHTML`, `eval` or `NEXT_PUBLIC_` secrets. Lint, typecheck, 8/8 tests and the build pass on the clean clone.
+  - **GitHub:** secret scanning, push protection, Dependabot alerts, CodeQL default setup and private vulnerability reporting are on, and `main` is protected against force pushes and deletion. Dependabot fix PRs stay off, because they would create extra branches and the rules allow only `main`.
+  - **Live site:** returns 200 with all 6 security headers. Bad input gets 400, an oversized body 413, a wrong method 405. Client JavaScript contains no key and no Groq URL.
+
 ## Phase 4: Documentation
 
 ---
