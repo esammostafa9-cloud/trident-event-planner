@@ -5,6 +5,7 @@ import type { CheckResult } from "@/lib/checks";
 import type { Agent, FinalIssue, Plan, PlanEvent, PlanInput, Steps } from "@/lib/schema";
 import { Results } from "./Results";
 import { AGENTS } from "@/lib/agents/meta";
+import { ThreadRow, type RowKind } from "./Thread";
 
 export type Done = {
   mode: "ai" | "demo";
@@ -19,10 +20,10 @@ export type Done = {
 type FeedItem = {
   id: number;
   agent: Agent;
-  kind: "thinking" | "message" | "result" | "issue" | "fix" | "sentBack";
+  kind: RowKind;
   text: string;
   tag?: string;
-  severity?: string;
+  at: number;
 };
 
 const PRESETS = ["College fest", "Workshop", "Birthday party", "Wedding reception", "Team offsite"];
@@ -38,21 +39,21 @@ const EXAMPLES: { label: string; days: number; form: Omit<Form, "date"> }[] = [
 ];
 const EMPTY: Form = { eventType: "", date: "", budget: "", currency: "MYR", guests: "", startTime: "10:00", durationHours: "4", location: "", notes: "" };
 
-function describe(e: PlanEvent): Omit<FeedItem, "id"> | null {
+function describe(e: PlanEvent): Omit<FeedItem, "id" | "at"> | null {
   const p = e.payload as Record<string, unknown> & { text?: string };
   switch (e.type) {
     case "thinking":
       return { agent: e.agent, kind: "thinking", text: `${p.text}…` };
     case "message":
-      return { agent: e.agent, kind: p.sentBack ? "sentBack" : "message", text: String(p.text) };
+      return { agent: e.agent, kind: p.sentBack ? "handoff" : p.verdict === "approve" ? "approved" : "message", text: String(p.text) };
     case "result": {
       const d = p.data as Record<string, unknown[]>;
       if (p.kind === "steps") return null;
       const count = p.kind === "schedule" ? `${d.items.length} slots` : p.kind === "budget" ? `${d.lines.length} lines` : `${d.items.length} tasks`;
-      return { agent: e.agent, kind: "result", text: `Delivered the ${p.kind} (${count})` };
+      return { agent: e.agent, kind: "message", text: `Delivered the ${p.kind} (${count})` };
     }
     case "issue":
-      return { agent: e.agent, kind: "issue", text: String(p.problem), severity: String(p.severity), tag: p.source === "code" ? "code check" : "review" };
+      return { agent: e.agent, kind: p.severity === "high" ? "high" : p.severity === "medium" ? "medium" : "low", text: String(p.problem), tag: p.source === "code" ? "Code check" : "AI review" };
     case "fix":
       return { agent: e.agent, kind: "fix", text: String(p.change) };
     default:
@@ -72,6 +73,7 @@ export default function Planner() {
   const [returned, setReturned] = useState(0);
   const feedRef = useRef<HTMLOListElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef(0);
 
   useEffect(() => {
     const el = feedRef.current;
@@ -105,12 +107,13 @@ export default function Planner() {
     }
     if (p.sentBack) setReturned((n) => n + 1);
     const item = describe(e);
-    if (item) setFeed((f) => [...f, { ...item, id: f.length }]);
+    if (item) setFeed((f) => [...f, { ...item, id: f.length, at: Date.now() - startRef.current }]);
   }
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setRunning(true);
+    startRef.current = Date.now();
     setFeed([]);
     setStatus({});
     setNotice("");
@@ -245,11 +248,18 @@ export default function Planner() {
             ))}
           </ul>
 
-          <ol ref={feedRef} aria-live="polite" aria-relevant="additions" aria-busy={running} className="mt-4 max-h-[30rem] space-y-2 overflow-y-auto rounded-2xl border border-line bg-panel p-3 sm:p-4">
+          <ol ref={feedRef} aria-live="polite" aria-relevant="additions" aria-busy={running} className="mt-4 max-h-[30rem] overflow-y-auto rounded-2xl border border-line bg-panel px-3 py-1 sm:px-4">
             {feed.map((f) => (
-              <FeedRow key={f.id} item={f} />
+              <ThreadRow key={f.id} k={f.agent as keyof typeof AGENTS} kind={f.kind} time={clock(f.at)} tag={f.tag}>
+                {f.text}
+              </ThreadRow>
             ))}
-            {running && <li className="px-2 py-1 text-xs text-muted">Streaming live…</li>}
+            {running && (
+              <li className="flex items-center gap-3 py-2 text-xs text-muted">
+                <span aria-hidden className="pulse grid size-6 place-items-center rounded-full border border-dashed border-line">·</span>
+                Streaming live…
+              </li>
+            )}
           </ol>
         </section>
       )}
@@ -263,28 +273,5 @@ export default function Planner() {
   );
 }
 
-function FeedRow({ item }: { item: FeedItem }) {
-  const a = AGENTS[item.agent as keyof typeof AGENTS];
-  const box =
-    item.kind === "issue"
-      ? item.severity === "high"
-        ? "border-bad/40 bg-bad/10"
-        : "border-warn/30 bg-warn/5"
-      : item.kind === "fix"
-        ? "border-ok/30 bg-ok/5"
-        : item.kind === "sentBack"
-          ? "border-bad/50 bg-bad/10"
-          : "border-transparent";
-  return (
-    <li className={`rise flex gap-3 rounded-xl border px-2 py-2 ${box}`}>
-      <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold ${a?.tone ?? "bg-panel-strong"}`}>{a?.mark ?? "•"}</span>
-      <p className={`min-w-0 text-sm [overflow-wrap:anywhere] ${item.kind === "thinking" ? "text-muted italic" : ""}`}>
-        <span className="font-semibold">{a?.name ?? "System"}</span>
-        {item.kind === "issue" && <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.65rem] font-bold ${item.severity === "high" ? "bg-bad text-bg" : "bg-warn text-bg"}`}>{item.severity === "high" ? "High" : item.severity === "medium" ? "Medium" : "Low"}, {item.tag}</span>}
-        {item.kind === "fix" && <span className="ml-2 rounded bg-ok px-1.5 py-0.5 text-[0.65rem] font-bold text-bg">Fixed</span>}
-        {item.kind === "sentBack" && <span className="ml-2 rounded bg-bad px-1.5 py-0.5 text-[0.65rem] font-bold text-bg">↩ Sent back</span>}
-        <span className="block text-text/90">{item.text}</span>
-      </p>
-    </li>
-  );
-}
+// Time since the run started, as m:ss.
+const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;

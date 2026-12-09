@@ -140,6 +140,13 @@ Work fast and autonomously; ask me only when a decision is genuinely mine. Start
   > Test the agent locally and check if it's 100% working with no errors.
 - **Result:** Typecheck, lint, unit tests and the production build were all clean. 13 invalid inputs were rejected with clear 400/413 errors. 8 varied real-AI events (MYR, USD, SGD, INR, EUR, GBP; past-midnight; 1-hour; impossible budget; 3 days away; a prompt-injection attempt in the notes) were run with the stream checked event by event. Four bugs found and fixed: on a rate limit, calls now switch model before waiting; over-long AI text is trimmed instead of rejecting the reply; revisions may never exceed the total budget (the impossible case had gone to MYR 2,800 of 500); a slot added in the final revision now gets its prep task from code. After the fixes, 7 of 8 events ran on the real AI (the 8th hit the free-tier limit after back-to-back runs and fell back to labelled demo mode), all code checks passed except "budget per guest", which only the user can fix, and the injection attempt leaked no prompt and no script. Demo mode without a key and the browser flow (no console errors, Copy as Markdown) were also checked.
 
+### 7. Refine the war room feed
+- **Time (UTC+8):** 1:05 PM
+- **Goal:** Make the agent conversation easier to follow at a glance.
+- **Prompt:**
+  > [Screenshot of the war room feed] Refine this using Impeccable.
+- **Result:** One shared `ThreadRow` component now draws both the hero preview and the live war room. A thread line links the agents' avatars, each row shows the time since the run started, risks are quoted with a coloured bar (red, amber or grey by severity), the hand-off shows Devil ↩ Workhorse, a fix shows the old and new value, and the Devil's sign-off gets an "Approved" chip. Checked live at desktop and phone widths.
+
 ## Phase 4: Documentation
 
 ---

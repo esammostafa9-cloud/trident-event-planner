@@ -1,5 +1,6 @@
 import { AGENTS } from "@/lib/agents/meta";
 import Planner from "./Planner";
+import { ThreadRow } from "./Thread";
 
 const REPO = "https://github.com/esammostafa9-cloud/trident-event-planner";
 
@@ -53,14 +54,6 @@ function Avatar({ k, size = "size-7" }: { k: keyof typeof AGENTS; size?: string 
 
 // A still of the real war room, playing one short sequence: the Devil rejects the lunch slot, Workhorse fixes it.
 function Preview() {
-  const rows = [
-    { k: "mastermind", body: "Assigned to Workhorse: run-of-show for 300 guests, 10:00 to 18:00", tone: "" },
-    { k: "workhorse", body: "Delivered the schedule (12 slots) and the budget (6 lines)", tone: "" },
-    { k: "devil", body: "Lunch is 30 minutes for 300 guests at outdoor stalls. Queues will eat the next band's slot.", tone: "border-bad/40 bg-bad/10", chip: ["High risk", "bg-bad"] },
-    { k: "devil", body: "Sent back to Workhorse: 1 issue in the schedule", tone: "border-bad/50 bg-bad/10", chip: ["Sent back", "bg-bad"] },
-    { k: "workhorse", body: "Lunch now 12:30 to 13:30 with two serving lines; Band 3 moved to 13:45", tone: "border-ok/30 bg-ok/5", chip: ["Fixed", "bg-ok"] },
-    { k: "devil", body: "7 of 7 code checks pass. Plan approved.", tone: "" },
-  ] as const;
   return (
     <figure className="relative mx-auto mt-16 max-w-5xl">
       <div aria-hidden className="absolute -inset-x-10 -top-10 -z-10 h-64 rounded-full bg-accent/25 blur-3xl" />
@@ -81,17 +74,16 @@ function Preview() {
               </li>
             ))}
           </ul>
-          <ol className="seq space-y-1.5 rounded-xl border border-line bg-panel p-2 text-left">
-            {rows.map((r, i) => (
-              <li key={i} className={`flex gap-2.5 rounded-lg border px-2.5 py-2 ${r.tone || "border-transparent"}`}>
-                <Avatar k={r.k} size="size-6" />
-                <p className="min-w-0 text-[0.8rem] leading-snug">
-                  <span className="font-semibold">{AGENTS[r.k].name}</span>
-                  {"chip" in r && <span className={`ml-2 rounded px-1.5 py-0.5 text-[0.65rem] font-bold text-bg ${r.chip[1]}`}>{r.chip[0]}</span>}
-                  <span className="block text-text/85">{r.body}</span>
-                </p>
-              </li>
-            ))}
+          <ol className="seq rounded-xl border border-line bg-panel px-3 py-1 text-left">
+            <ThreadRow k="mastermind" kind="message" time="0:02">Assigned to Workhorse: run-of-show for 300 guests, 10:00 to 18:00</ThreadRow>
+            <ThreadRow k="workhorse" kind="message" time="0:06">Delivered the schedule (12 slots) and the budget (6 lines)</ThreadRow>
+            <ThreadRow k="devil" kind="high" time="0:11" tag="AI review">Lunch is 30 minutes for 300 guests at outdoor stalls. Queues will eat into the next band&apos;s slot.</ThreadRow>
+            <ThreadRow k="devil" kind="handoff" time="0:11">Returned to Workhorse: 1 issue in the schedule</ThreadRow>
+            <ThreadRow k="workhorse" kind="fix" time="0:15">
+              Lunch <s className="text-muted">12:00–12:30</s> <span aria-hidden className="text-muted">→</span> <span className="font-semibold text-ok">12:30–13:30</span>
+              <span className="block text-text/70">Two serving lines; Band 3 moved to 13:45</span>
+            </ThreadRow>
+            <ThreadRow k="devil" kind="approved" time="0:19">7 of 7 code checks pass. Nothing left to send back.</ThreadRow>
           </ol>
           <div className="hidden flex-col gap-2 md:flex">
             <div className="rounded-xl border border-line bg-panel p-3 text-left">
