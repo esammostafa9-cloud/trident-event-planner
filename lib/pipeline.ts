@@ -21,6 +21,8 @@ export type Brain = {
 };
 
 const MAX_ROUNDS = 3; // 3 checks = at most 2 revision rounds
+// The serverless function stops at 120 s; past this point no new revision round starts, so a run always finishes.
+const REVISION_DEADLINE_MS = 70_000;
 const RESTATE: Record<string, RegExp> = {
   budget_total: /exceed|over (the )?budget|overspend/i,
   budget_buffer: /buffer|contingency/i,
@@ -96,6 +98,7 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
   const say = (agent: PlanEvent["agent"], type: PlanEvent["type"], payload: PlanEvent["payload"]) =>
     emit({ agent, type, payload });
 
+  const started = Date.now();
   say("mastermind", "thinking", { text: "Breaking the event into steps" });
   const steps = await brain.steps(input);
   const stepOf = (id: StepId) => steps.steps.find((s) => s.id === id)!;
@@ -147,8 +150,9 @@ async function run(input: PlanInput, emit: Emit, brain: Brain, mode: "ai" | "dem
       say("devil", "message", { text: round === 1 ? "I tried to break it and could not. Plan approved." : "Every blocking problem is fixed. Plan approved.", verdict: "approve" });
       break;
     }
-    if (round === MAX_ROUNDS) {
-      say("devil", "message", { text: `Revision limit reached: ${blocking.length} issue(s) remain and are flagged for you below.`, verdict: "flagged" });
+    if (round === MAX_ROUNDS || Date.now() - started > REVISION_DEADLINE_MS) {
+      const why = round === MAX_ROUNDS ? "Revision limit reached" : "Out of time for another revision round";
+      say("devil", "message", { text: `${why}: ${blocking.length} issue(s) remain and are flagged for you below.`, verdict: "flagged" });
       break;
     }
 
